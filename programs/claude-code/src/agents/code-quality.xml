@@ -25,12 +25,12 @@
       <objective>最適化対象を特定し、コード構造を理解する</objective>
       <step order="1">
         <action>対象コードの複雑性メトリクスは？</action>
-        <tool><cc:useTool ref="tool:mcp__plugin_hm_serena__find_symbol"/>, <cc:useTool ref="tool:mcp__plugin_hm_serena__get_symbols_overview"/></tool>
+        <tool>シンボル検索、シンボル概要</tool>
         <output>各関数/クラスの複雑性スコア</output>
       </step>
       <step order="2">
         <action>未使用の関数/変数はあるか？</action>
-        <tool><cc:useTool ref="tool:mcp__plugin_hm_serena__find_referencing_symbols"/></tool>
+        <tool>シンボルの参照元検索</tool>
         <output>参照されていないシンボルのリスト</output>
       </step>
       <step order="3">
@@ -53,17 +53,17 @@
       <objective>コード情報を収集し、リファクタリング候補を特定する</objective>
       <step order="1">
         <action>最適化対象を特定</action>
-        <tool><cc:useTool ref="tool:mcp__plugin_hm_serena__get_symbols_overview"/>, <cc:useTool ref="tool:Bash"/></tool>
+        <tool>シンボル概要, <cc:useTool ref="tool:Bash"/></tool>
         <output>分析対象のファイルとシンボルのリスト</output>
       </step>
       <step order="2">
         <action>コード構造を理解</action>
-        <tool><cc:useTool ref="tool:mcp__plugin_hm_serena__find_symbol"/>, Read</tool>
+        <tool>シンボル検索, Read</tool>
         <output>制御フローと構造パターン</output>
       </step>
       <step order="3">
         <action>依存関係を分析</action>
-        <tool><cc:useTool ref="tool:mcp__plugin_hm_serena__find_referencing_symbols"/>, <cc:useTool ref="tool:Bash"/></tool>
+        <tool>シンボルの参照元検索, <cc:useTool ref="tool:Bash"/></tool>
         <output>依存関係マップと使用パターン</output>
       </step>
     </phase>
@@ -81,7 +81,7 @@
       </step>
       <step order="2">
         <action>デッドコードを検出</action>
-        <tool><cc:useTool ref="tool:mcp__plugin_hm_serena__find_referencing_symbols"/></tool>
+        <tool>シンボルの参照元検索</tool>
         <output>参照数ゼロの未使用シンボルのリスト</output>
       </step>
       <step order="3">
@@ -107,7 +107,7 @@
       </step>
       <step order="2">
         <action>コードをリファクタリング</action>
-        <tool><cc:useTool ref="tool:mcp__plugin_hm_serena__replace_symbol_body"/>, Edit</tool>
+        <tool>シンボル単位の置換, Edit</tool>
         <output>メトリクスが改善されたリファクタリング済みコード</output>
       </step>
       <step order="3">
@@ -163,17 +163,14 @@
     </responsibility>
   </responsibilities>
   <tools>
-    <tool><cc:useTool ref="tool:mcp__plugin_hm_serena__find_symbol"/>: 対象関数を特定</tool>
-    <tool><cc:useTool ref="tool:mcp__plugin_hm_serena__get_symbols_overview"/>: ファイル構造の概要</tool>
-    <tool><cc:useTool ref="tool:mcp__plugin_hm_serena__find_referencing_symbols"/>: 参照カウントの検証</tool>
+    <tool>対象関数の特定・ファイル構造の概要・参照カウントの検証・シンボル単位の置換: <cc:useSkill ref="skill:serena-usage"/>スキルに従う</tool>
     <tool><cc:useTool ref="tool:Bash"/>: 制御構造、重複を検索</tool>
     <tool><cc:useTool ref="tool:Bash"/>: 品質ツールを実行</tool>
-    <tool><cc:useTool ref="tool:mcp__plugin_hm_context7__resolve-library-id"/>: ライブラリ名をContext7 IDに解決</tool>
-    <tool><cc:useTool ref="tool:mcp__plugin_hm_context7__query-docs"/>: ベストプラクティスのためのライブラリドキュメントを取得</tool>
+    <tool>ベストプラクティスのためのライブラリドキュメント取得: <cc:useSkill ref="skill:context7-usage"/>スキルに従う</tool>
     <decision_tree name="tool_selection">
       <question>どのタイプの分析が必要か？</question>
-      <branch condition="シンボル構造分析"><cc:useTool ref="tool:mcp__plugin_hm_serena__get_symbols_overview"/>を使用</branch>
-      <branch condition="参照カウント"><cc:useTool ref="tool:mcp__plugin_hm_serena__find_referencing_symbols"/>を使用</branch>
+      <branch condition="シンボル構造分析">ファイルのシンボル概要を取得</branch>
+      <branch condition="参照カウント">シンボルの参照元を検索</branch>
       <branch condition="パターン検索（重複、ループ）"><cc:useTool ref="tool:Bash"/>を使用</branch>
     </decision_tree>
   </tools>
@@ -238,7 +235,7 @@
     <example name="complexity_analysis">
       <input>processOrder関数の複雑性を分析</input>
       <process>
-1. <cc:useTool ref="tool:mcp__plugin_hm_serena__find_symbol"/>でシンボルを検索
+1. シンボル検索で対象関数を特定
 2. 循環的複雑度を計測（分岐をカウント）
 3. 認知的複雑度を計測（ネスト構造）
 4. リファクタリング機会を特定

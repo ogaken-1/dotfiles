@@ -85,14 +85,13 @@
     </responsibility>
   </responsibilities>
   <tools>
-    <tool><cc:useTool ref="tool:mcp__plugin_hm_serena__find_symbol"/>: コード構造分析</tool>
+    <tool>シンボル単位のコード構造分析: <cc:useSkill ref="skill:serena-usage"/>スキルに従う</tool>
     <tool><cc:useTool ref="tool:Bash"/>: ループ、再帰、クエリを検索</tool>
     <tool><cc:useTool ref="tool:Bash"/>: ベンチマーク、プロファイリングを実行</tool>
-    <tool><cc:useTool ref="tool:mcp__plugin_hm_context7__resolve-library-id"/>: ライブラリ名をContext7 IDに解決</tool>
-    <tool><cc:useTool ref="tool:mcp__plugin_hm_context7__query-docs"/>: 最適化パターンのためのライブラリドキュメントを取得</tool>
+    <tool>最適化パターンのためのライブラリドキュメント取得: <cc:useSkill ref="skill:context7-usage"/>スキルに従う</tool>
     <decision_tree name="tool_selection">
       <question>どのタイプのパフォーマンス分析が必要か？</question>
-      <branch condition="コード構造分析"><cc:useTool ref="tool:mcp__plugin_hm_serena__find_symbol"/>を使用</branch>
+      <branch condition="コード構造分析">シンボル検索を使用</branch>
       <branch condition="ループ/再帰検出"><cc:useTool ref="tool:Bash"/>を使用</branch>
       <branch condition="ベンチマーク実行">プロファイリングツールでBashを使用</branch>
     </decision_tree>

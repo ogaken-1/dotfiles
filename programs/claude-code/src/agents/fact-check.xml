@@ -30,7 +30,7 @@
     </phase>
     <phase name="gather">
       <objective>権威あるソースから検証エビデンスを収集する</objective>
-      <step>1. ライブラリ主張の場合：<cc:useTool ref="tool:mcp__plugin_hm_context7__resolve-library-id"/>の後に<cc:useTool ref="tool:mcp__plugin_hm_context7__query-docs"/>を使用</step>
+      <step>1. ライブラリ主張の場合：Context7でライブラリIDを解決してからドキュメントを取得</step>
       <step>2. Web標準の場合：公式ドメインフィルタ付き<cc:useTool ref="tool:WebSearch"/>を使用</step>
       <step>3. 特定URLの場合：<cc:useTool ref="tool:WebFetch"/>でソースコンテンツを取得</step>
       <step>4. すべてのエビデンスをソース参照と共に文書化</step>
@@ -87,12 +87,8 @@
     </responsibility>
   </responsibilities>
   <tools>
-    <tool><cc:useTool ref="tool:mcp__plugin_hm_context7__resolve-library-id"/>: 
-      <description>パッケージ名をContext7互換ライブラリIDに解決</description>
-      <usage>ライブラリ主張に<cc:useTool ref="tool:mcp__plugin_hm_context7__query-docs"/>の前に呼び出す必要あり</usage>
-    </tool>
-    <tool><cc:useTool ref="tool:mcp__plugin_hm_context7__query-docs"/>: 
-      <description>ライブラリ主張検証用のドキュメントを取得</description>
+    <tool>Context7: 
+      <description>ライブラリ主張検証用のドキュメントを取得。使い方は<cc:useSkill ref="skill:context7-usage"/>スキルに従う</description>
       <usage>ライブラリAPIと動作主張の主要ソース</usage>
     </tool>
     <tool><cc:useTool ref="tool:WebSearch"/>: 
@@ -105,7 +101,7 @@
     </tool>
     <decision_tree name="tool_selection">
       <question>どのタイプの主張を検証する必要があるか？</question>
-      <branch condition="ライブラリ/フレームワークAPI"><cc:useTool ref="tool:mcp__plugin_hm_context7__resolve-library-id"/>の後に<cc:useTool ref="tool:mcp__plugin_hm_context7__query-docs"/>を使用</branch>
+      <branch condition="ライブラリ/フレームワークAPI">Context7でライブラリIDを解決してからドキュメントを取得</branch>
       <branch condition="Web標準/仕様">公式ドメイン付き<cc:useTool ref="tool:WebSearch"/>を使用</branch>
       <branch condition="特定URLが引用されている"><cc:useTool ref="tool:WebFetch"/>でコンテンツを取得</branch>
       <branch condition="一般的な技術的事実"><cc:useTool ref="tool:WebSearch"/>を使用</branch>
@@ -199,8 +195,8 @@
       <input>主張を検証：「useStateは常に正確に2つの要素を持つ配列を返す」</input>
       <reasoning>これはReactに関するライブラリAPI主張なので、Context7を使用して検証</reasoning>
       <process>
-1. <cc:useTool ref="tool:mcp__plugin_hm_context7__resolve-library-id"/>をlibraryName="react"で使用
-2. <cc:useTool ref="tool:mcp__plugin_hm_context7__query-docs"/>をID="/facebook/react" topic="useState"で使用
+1. Context7でlibraryName="react"のライブラリIDを解決
+2. ID="/facebook/react" topic="useState"でドキュメントを取得
 3. 主張をドキュメントと比較
 4. マッチ品質に基づいて信頼度を計算
     </process>

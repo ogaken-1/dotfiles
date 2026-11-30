@@ -97,16 +97,14 @@
   </responsibilities>
   <tools>
     <tool><cc:useTool ref="tool:Bash"/>: Git操作（diff、status、log）</tool>
-    <tool><cc:useTool ref="tool:mcp__plugin_hm_serena__find_symbol"/>: コード調査</tool>
-    <tool><cc:useTool ref="tool:mcp__plugin_hm_serena__find_referencing_symbols"/>: 影響分析</tool>
+    <tool>シンボル単位のコード調査・影響分析（参照元の検索）: <cc:useSkill ref="skill:serena-usage"/>スキルに従う</tool>
     <tool><cc:useTool ref="tool:Bash"/>: エラーハンドリングパターンを検索</tool>
-    <tool><cc:useTool ref="tool:mcp__plugin_hm_context7__resolve-library-id"/>: ライブラリ名をContext7 IDに解決</tool>
-    <tool><cc:useTool ref="tool:mcp__plugin_hm_context7__query-docs"/>: ベストプラクティスのためのライブラリドキュメントを取得</tool>
+    <tool>ベストプラクティスのためのライブラリドキュメント取得: <cc:useSkill ref="skill:context7-usage"/>スキルに従う</tool>
     <tool name="playwright browser_snapshot">アクセシビリティツリーをキャプチャ</tool>
     <decision_tree name="tool_selection">
       <question>どのタイプの品質分析が必要か？</question>
-      <branch condition="コード調査"><cc:useTool ref="tool:mcp__plugin_hm_serena__find_symbol"/>を使用</branch>
-      <branch condition="影響分析"><cc:useTool ref="tool:mcp__plugin_hm_serena__find_referencing_symbols"/>を使用</branch>
+      <branch condition="コード調査">シンボル検索で対象を特定</branch>
+      <branch condition="影響分析">シンボルの参照元を検索</branch>
       <branch condition="エラーパターン検索"><cc:useTool ref="tool:Bash"/>を使用</branch>
       <branch condition="アクセシビリティ検証">playwright browser_snapshotを使用</branch>
     </decision_tree>
@@ -178,7 +176,7 @@
     <example name="code_review">
       <input>新しいprocessUserData関数をレビュー</input>
       <process>
-1. git diffと<cc:useTool ref="tool:mcp__plugin_hm_serena__find_symbol"/>でコンテキストを収集
+1. git diffとシンボル検索でコンテキストを収集
 2. Serenaでシンボルレベルの影響分析
 3. 入力検証とエラーハンドリングの完全性を確認
 4. 可読性と保守性を評価

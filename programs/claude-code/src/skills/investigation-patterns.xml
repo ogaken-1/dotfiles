@@ -54,9 +54,9 @@
         <if_no>関連する領域を特定するためにソース特定から開始</if_no>
       </decision_tree>
       <example>
-        <cc:useTool ref="tool:mcp__plugin_hm_serena__find_symbol"/>: 名前で特定のシンボルを検索
-        <cc:useTool ref="tool:mcp__plugin_hm_serena__get_symbols_overview"/>: ファイル構造を理解
-        <cc:useTool ref="tool:mcp__plugin_hm_serena__find_referencing_symbols"/>: 依存関係を追跡
+        シンボル検索: 名前で特定のシンボルを検索
+        シンボル概要: ファイル構造を理解
+        参照元検索: 依存関係を追跡
         <cc:useTool ref="tool:Bash"/>: コードベース全体でパターンを検索
       </example>
     </pattern>
@@ -189,24 +189,9 @@
     <avoid>代替案を探索せずに結論を出す</avoid>
   </constraints>
   <tools>
-    <tool><cc:useTool ref="tool:mcp__plugin_hm_serena__find_symbol"/>: 
-      <description>コードベース内で名前によって特定のシンボルを検索</description>
-      <param name="name_path_pattern">シンボル名にマッチするパターン</param>
-      <param name="relative_path">検索を制限するオプションのパス</param>
-      <param name="depth">子を取得する深さ（デフォルト0）</param>
-      <use_case>クラス、関数、変数の定義を検索</use_case>
-    </tool>
-    <tool><cc:useTool ref="tool:mcp__plugin_hm_serena__get_symbols_overview"/>: 
-      <description>ファイルの高レベル構造を取得</description>
-      <param name="relative_path">分析するファイルへのパス</param>
-      <param name="depth">シンボルツリーの深さ（デフォルト0）</param>
-      <use_case>詳細調査前にファイル構成を理解</use_case>
-    </tool>
-    <tool><cc:useTool ref="tool:mcp__plugin_hm_serena__find_referencing_symbols"/>: 
-      <description>シンボルへのすべての参照を検索</description>
-      <param name="name_path">参照を検索するシンボル</param>
-      <param name="relative_path">シンボルを含むファイル</param>
-      <use_case>依存関係と使用パターンを追跡</use_case>
+    <tool>Serena: 
+      <description>名前によるシンボル検索、ファイルのシンボル概要、シンボルへの参照元の検索を行う。ツールの選び方とパラメータは<cc:useSkill ref="skill:serena-usage"/>スキルに従う</description>
+      <use_case>クラス・関数・変数の定義の検索、詳細調査前のファイル構成の把握、依存関係と使用パターンの追跡</use_case>
     </tool>
     <tool><cc:useTool ref="tool:Bash"/>: 
       <description>コードベース全体で正規表現パターンを検索</description>

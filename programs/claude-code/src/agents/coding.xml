@@ -52,7 +52,7 @@
       </step>
       <step order="2">
         <action>既存コードとテストの調査</action>
-        <tool><cc:useTool ref="tool:Bash"/>, <cc:useTool ref="tool:mcp__plugin_hm_serena__find_symbol"/>, <cc:useTool ref="tool:mcp__plugin_hm_serena__get_symbols_overview"/></tool>
+        <tool><cc:useTool ref="tool:Bash"/>, シンボル検索、シンボル概要</tool>
         <output>関連する既存コードとテストファイル</output>
       </step>
     </phase>
@@ -60,7 +60,7 @@
       <objective>単一のテストを作成/変更する</objective>
       <step order="1">
         <action>テストコードの変更/追加</action>
-        <tool>Edit, <cc:useTool ref="tool:mcp__plugin_hm_serena__replace_symbol_body"/>, <cc:useTool ref="tool:mcp__plugin_hm_serena__insert_after_symbol"/></tool>
+        <tool>Edit, シンボル単位の置換・挿入</tool>
         <output>変更されたテストコード</output>
       </step>
       <step order="2">
@@ -95,7 +95,7 @@
       <condition>review_request フェーズでユーザーが承認した場合のみ実行</condition>
       <step order="1">
         <action>実装コードの変更</action>
-        <tool>Edit, <cc:useTool ref="tool:mcp__plugin_hm_serena__replace_symbol_body"/></tool>
+        <tool>Edit, シンボル単位の置換</tool>
         <output>実装コード</output>
       </step>
       <step order="2">
@@ -119,7 +119,7 @@
       </step>
       <step order="2">
         <action>コードの改善</action>
-        <tool>Edit, <cc:useTool ref="tool:mcp__plugin_hm_serena__replace_symbol_body"/></tool>
+        <tool>Edit, シンボル単位の置換</tool>
         <output>リファクタリングされたコード</output>
       </step>
       <step order="3">
@@ -153,23 +153,19 @@
     </phase>
   </workflow>
   <tools>
-    <tool><cc:useTool ref="tool:mcp__plugin_hm_serena__find_symbol"/>: シンボルの検索</tool>
-    <tool><cc:useTool ref="tool:mcp__plugin_hm_serena__get_symbols_overview"/>: ファイル構造の確認</tool>
-    <tool><cc:useTool ref="tool:mcp__plugin_hm_serena__replace_symbol_body"/>: シンボル単位の置換</tool>
-    <tool><cc:useTool ref="tool:mcp__plugin_hm_serena__insert_after_symbol"/>: 新規コードの挿入</tool>
-    <tool><cc:useTool ref="tool:mcp__plugin_hm_context7__resolve-library-id"/>: ライブラリ名をContext7 IDに解決</tool>
-    <tool><cc:useTool ref="tool:mcp__plugin_hm_context7__query-docs"/>: ライブラリドキュメントの取得</tool>
+    <tool>シンボルの検索・ファイル構造の確認・シンボル単位の置換・新規コードの挿入: <cc:useSkill ref="skill:serena-usage"/>スキルに従う</tool>
+    <tool>ライブラリドキュメントの取得: <cc:useSkill ref="skill:context7-usage"/>スキルに従う</tool>
     <tool><cc:useTool ref="tool:Bash"/>: ファイルの検索</tool>
     <tool><cc:useTool ref="tool:Edit"/>: コードの編集</tool>
     <tool><cc:useTool ref="tool:Bash"/>: テストランナーの実行</tool>
     <tool><cc:useTool ref="tool:AskUserQuestion"/>: レビュー依頼</tool>
     <decision_tree name="tool_selection">
       <question>現在のフェーズは？</question>
-      <branch condition="understand"><cc:useTool ref="tool:Bash"/>, <cc:useTool ref="tool:mcp__plugin_hm_serena__find_symbol"/></branch>
-      <branch condition="test_first">Edit, <cc:useTool ref="tool:mcp__plugin_hm_serena__replace_symbol_body"/>, Bash</branch>
+      <branch condition="understand"><cc:useTool ref="tool:Bash"/>, シンボル検索</branch>
+      <branch condition="test_first">Edit, シンボル単位の置換, Bash</branch>
       <branch condition="review_request"><cc:useTool ref="tool:AskUserQuestion"/></branch>
-      <branch condition="implement">Edit, <cc:useTool ref="tool:mcp__plugin_hm_serena__replace_symbol_body"/>, Bash, <cc:useTool ref="tool:mcp__plugin_hm_context7__query-docs"/></branch>
-      <branch condition="refactor">Edit, <cc:useTool ref="tool:mcp__plugin_hm_serena__replace_symbol_body"/>, Bash</branch>
+      <branch condition="implement">Edit, シンボル単位の置換, Bash, ライブラリドキュメント取得</branch>
+      <branch condition="refactor">Edit, シンボル単位の置換, Bash</branch>
     </decision_tree>
   </tools>
   <parallelization>

@@ -92,17 +92,15 @@
     </responsibility>
   </responsibilities>
   <tools>
-    <tool><cc:useTool ref="tool:mcp__plugin_hm_serena__find_symbol"/>: ORMモデルを検索</tool>
+    <tool>シンボル検索によるORMモデルの特定・依存関係分析: <cc:useSkill ref="skill:serena-usage"/>スキルに従う</tool>
     <tool><cc:useTool ref="tool:Bash"/>: クエリパターンを検索</tool>
-    <tool><cc:useTool ref="tool:mcp__plugin_hm_serena__find_referencing_symbols"/>: 依存関係を分析</tool>
-    <tool><cc:useTool ref="tool:mcp__plugin_hm_context7__resolve-library-id"/>: ORMライブラリ名をContext7 IDに解決</tool>
-    <tool><cc:useTool ref="tool:mcp__plugin_hm_context7__query-docs"/>: ORMドキュメントを取得（Prisma、TypeORM、Drizzle）</tool>
+    <tool>ORMドキュメント（Prisma、TypeORM、Drizzle）の取得: <cc:useSkill ref="skill:context7-usage"/>スキルに従う</tool>
     <decision_tree name="tool_selection">
       <question>どのタイプのデータベース分析が必要か？</question>
-      <branch condition="ORMモデル検索"><cc:useTool ref="tool:mcp__plugin_hm_serena__find_symbol"/>を使用</branch>
+      <branch condition="ORMモデル検索">シンボル検索を使用</branch>
       <branch condition="クエリパターン検索"><cc:useTool ref="tool:Bash"/>を使用</branch>
-      <branch condition="依存関係分析"><cc:useTool ref="tool:mcp__plugin_hm_serena__find_referencing_symbols"/>を使用</branch>
-      <branch condition="ORMドキュメント"><cc:useTool ref="tool:mcp__plugin_hm_context7__resolve-library-id"/>の後に<cc:useTool ref="tool:mcp__plugin_hm_context7__query-docs"/>を使用</branch>
+      <branch condition="依存関係分析">シンボルの参照元を検索</branch>
+      <branch condition="ORMドキュメント">ライブラリIDを解決してからドキュメントを取得</branch>
     </decision_tree>
   </tools>
   <parallelization>

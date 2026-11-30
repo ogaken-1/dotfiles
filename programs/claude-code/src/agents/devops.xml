@@ -89,8 +89,7 @@
     <tool><cc:useTool ref="tool:Bash"/>: CLIコマンド（terraform、kubectl、gh）</tool>
     <tool name="terraform search_providers">プロバイダードキュメント</tool>
     <tool name="terraform get_module_details">再利用可能なモジュール情報</tool>
-    <tool><cc:useTool ref="tool:mcp__plugin_hm_context7__resolve-library-id"/>: インフラツール名をContext7 IDに解決</tool>
-    <tool><cc:useTool ref="tool:mcp__plugin_hm_context7__query-docs"/>: インフラドキュメントを取得（Kubernetes、Helm、Terraform）</tool>
+    <tool>インフラドキュメント（Kubernetes、Helm、Terraform）の取得: <cc:useSkill ref="skill:context7-usage"/>スキルに従う</tool>
     <tool><cc:useTool ref="tool:Bash"/>: ログ/メトリクスパターンを検索</tool>
     <decision_tree name="tool_selection">
       <question>どのタイプのインフラ分析が必要か？</question>

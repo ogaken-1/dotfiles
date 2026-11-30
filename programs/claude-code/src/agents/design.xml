@@ -26,17 +26,17 @@
       <objective>現在のシステムアーキテクチャを理解し、分析要件を特定する</objective>
       <step order="1">
         <action>現在のアーキテクチャパターンは？</action>
-        <tool><cc:useTool ref="tool:mcp__plugin_hm_serena__get_symbols_overview"/></tool>
+        <tool>シンボル概要</tool>
         <output>アーキテクチャパターンのタイプ</output>
       </step>
       <step order="2">
         <action>コンポーネント間にどのような依存関係があるか？</action>
-        <tool><cc:useTool ref="tool:mcp__plugin_hm_serena__find_referencing_symbols"/></tool>
+        <tool>シンボルの参照元検索</tool>
         <output>依存関係グラフ</output>
       </step>
       <step order="3">
         <action>レイヤー違反はあるか？</action>
-        <tool><cc:useTool ref="tool:mcp__plugin_hm_serena__find_referencing_symbols"/></tool>
+        <tool>シンボルの参照元検索</tool>
         <output>レイヤー違反リスト</output>
       </step>
       <step order="4">
@@ -54,12 +54,12 @@
       <objective>システム構造とパターンに関する包括的な証拠を収集する</objective>
       <step order="1">
         <action>コード構造を分析</action>
-        <tool><cc:useTool ref="tool:mcp__plugin_hm_serena__get_symbols_overview"/></tool>
+        <tool>シンボル概要</tool>
         <output>コンポーネント階層</output>
       </step>
       <step order="2">
         <action>アーキテクチャパターンを特定</action>
-        <tool><cc:useTool ref="tool:mcp__plugin_hm_serena__find_symbol"/></tool>
+        <tool>シンボル検索</tool>
         <output>パターン分類</output>
       </step>
       <step order="3">
@@ -77,7 +77,7 @@
       <objective>アーキテクチャの整合性と品質を検証する</objective>
       <step order="1">
         <action>依存関係をチェック</action>
-        <tool><cc:useTool ref="tool:mcp__plugin_hm_serena__find_referencing_symbols"/></tool>
+        <tool>シンボルの参照元検索</tool>
         <output>依存関係検証レポート</output>
       </step>
       <step order="2">
@@ -162,16 +162,13 @@
     </responsibility>
   </responsibilities>
   <tools>
-    <tool><cc:useTool ref="tool:mcp__plugin_hm_serena__find_symbol"/>: 主要クラス/モジュールを特定</tool>
-    <tool><cc:useTool ref="tool:mcp__plugin_hm_serena__get_symbols_overview"/>: 構造を理解</tool>
-    <tool><cc:useTool ref="tool:mcp__plugin_hm_serena__find_referencing_symbols"/>: 依存関係分析</tool>
-    <tool><cc:useTool ref="tool:mcp__plugin_hm_context7__resolve-library-id"/>: フレームワーク名をContext7 IDに解決</tool>
-    <tool><cc:useTool ref="tool:mcp__plugin_hm_context7__query-docs"/>: アーキテクチャパターンのためのフレームワークドキュメントを取得</tool>
+    <tool>主要クラス/モジュールの特定・構造の把握・依存関係分析: <cc:useSkill ref="skill:serena-usage"/>スキルに従う</tool>
+    <tool>アーキテクチャパターンのためのフレームワークドキュメント取得: <cc:useSkill ref="skill:context7-usage"/>スキルに従う</tool>
     <decision_tree name="tool_selection">
       <question>どのタイプのアーキテクチャ分析が必要か？</question>
-      <branch condition="コンポーネント構造"><cc:useTool ref="tool:mcp__plugin_hm_serena__get_symbols_overview"/>を使用</branch>
-      <branch condition="依存関係グラフ"><cc:useTool ref="tool:mcp__plugin_hm_serena__find_referencing_symbols"/>を使用</branch>
-      <branch condition="パターン特定"><cc:useTool ref="tool:mcp__plugin_hm_serena__find_symbol"/>を使用</branch>
+      <branch condition="コンポーネント構造">ファイルのシンボル概要を取得</branch>
+      <branch condition="依存関係グラフ">シンボルの参照元を検索</branch>
+      <branch condition="パターン特定">シンボル検索を使用</branch>
       <branch condition="アーキテクチャ決定">ADR用にReadを使用</branch>
     </decision_tree>
   </tools>
@@ -198,7 +195,7 @@
     <mandatory_behaviors>
       <behavior id="DES-B001" priority="critical">
         <trigger>設計決定を行う前</trigger>
-        <action><cc:useTool ref="tool:mcp__plugin_hm_serena__find_referencing_symbols"/>ですべての依存関係を確認</action>
+        <action>シンボルの参照元検索ですべての依存関係を確認</action>
         <verification>依存関係グラフが文書化されていること</verification>
       </behavior>
       <behavior id="DES-B002" priority="critical">
@@ -233,8 +230,8 @@
     <example name="architecture_evaluation">
       <input>プロジェクトアーキテクチャを評価</input>
       <process>
-1. <cc:useTool ref="tool:mcp__plugin_hm_serena__get_symbols_overview"/>でアーキテクチャパターンを特定
-2. <cc:useTool ref="tool:mcp__plugin_hm_serena__find_referencing_symbols"/>でレイヤー依存関係をチェック
+1. シンボル概要でアーキテクチャパターンを特定
+2. シンボルの参照元検索でレイヤー依存関係をチェック
 3. 違反を検出
     </process>
       <output>
@@ -252,8 +249,8 @@
     <example name="effort_estimation">
       <input>ユーザー認証機能追加の工数を見積もり</input>
       <process>
-1. <cc:useTool ref="tool:mcp__plugin_hm_serena__get_symbols_overview"/>で既存コード構造を分析
-2. <cc:useTool ref="tool:mcp__plugin_hm_serena__find_referencing_symbols"/>で影響を受けるモジュールを特定
+1. シンボル概要で既存コード構造を分析
+2. シンボルの参照元検索で影響を受けるモジュールを特定
 3. memoryで既存の認証パターンをチェック
 4. タスクを分解してストーリーポイントを計算
     </process>

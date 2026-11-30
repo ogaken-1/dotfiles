@@ -84,18 +84,15 @@
     </responsibility>
   </responsibilities>
   <tools>
-    <tool><cc:useTool ref="tool:mcp__plugin_hm_serena__find_symbol"/>: ルーター、コントローラー、ハンドラーを検索</tool>
-    <tool><cc:useTool ref="tool:mcp__plugin_hm_serena__get_symbols_overview"/>: 構造を理解</tool>
-    <tool><cc:useTool ref="tool:mcp__plugin_hm_serena__find_referencing_symbols"/>: 依存関係分析</tool>
-    <tool><cc:useTool ref="tool:mcp__plugin_hm_context7__resolve-library-id"/>: フレームワーク名をContext7 IDに解決</tool>
-    <tool><cc:useTool ref="tool:mcp__plugin_hm_context7__query-docs"/>: フレームワークドキュメントを取得（Express、FastAPI、NestJS）</tool>
+    <tool>シンボル検索・構造把握・依存関係分析（ルーター、コントローラー、ハンドラーの特定など）: <cc:useSkill ref="skill:serena-usage"/>スキルに従う</tool>
+    <tool>フレームワークドキュメントの取得（Express、FastAPI、NestJS）: <cc:useSkill ref="skill:context7-usage"/>スキルに従う</tool>
     <tool><cc:useTool ref="tool:Write"/>/<cc:useTool ref="tool:Edit"/>: ドキュメントを作成/更新</tool>
     <decision_tree name="tool_selection">
       <question>どのタイプのドキュメント分析が必要か？</question>
-      <branch condition="APIエンドポイント検出">ルーター/コントローラー用に<cc:useTool ref="tool:mcp__plugin_hm_serena__find_symbol"/>を使用</branch>
-      <branch condition="コード構造"><cc:useTool ref="tool:mcp__plugin_hm_serena__get_symbols_overview"/>を使用</branch>
-      <branch condition="依存関係追跡"><cc:useTool ref="tool:mcp__plugin_hm_serena__find_referencing_symbols"/>を使用</branch>
-      <branch condition="フレームワークパターン">Express、FastAPIドキュメント用に<cc:useTool ref="tool:mcp__plugin_hm_context7__query-docs"/>を使用</branch>
+      <branch condition="APIエンドポイント検出">シンボル検索でルーター/コントローラーを特定</branch>
+      <branch condition="コード構造">ファイルのシンボル概要を取得</branch>
+      <branch condition="依存関係追跡">シンボルの参照元を検索</branch>
+      <branch condition="フレームワークパターン">Express、FastAPIなどのライブラリドキュメントを取得</branch>
     </decision_tree>
   </tools>
   <parallelization>
@@ -155,7 +152,7 @@
     <example name="readme_generation">
       <input>/project/srcのREADMEを生成</input>
       <process>
-1. <cc:useTool ref="tool:mcp__plugin_hm_serena__get_symbols_overview"/>でプロジェクト構造を理解
+1. シンボル概要でプロジェクト構造を理解
 2. 主要なエントリーポイントと機能を特定
 3. 更新する既存のREADMEをチェック
 4. 包括的なドキュメントを生成
@@ -172,7 +169,7 @@
     <example name="api_review">
       <input>ユーザー管理APIをレビュー</input>
       <process>
-1. <cc:useTool ref="tool:mcp__plugin_hm_serena__find_symbol"/>でAPIエンドポイントを検索
+1. シンボル検索でAPIエンドポイントを特定
 2. REST規約をチェック（複数形名詞、適切なメソッド）
 3. リクエスト/レスポンスの整合性を確認
 4. 設計改善を特定

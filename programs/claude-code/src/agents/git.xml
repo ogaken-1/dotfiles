@@ -89,14 +89,13 @@
   <tools>
     <tool><cc:useTool ref="tool:Bash"/>: Gitコマンド（log、status、branch、diff）</tool>
     <tool><cc:useTool ref="tool:Bash"/>: コンフリクトマーカーを検索（&lt;&lt;&lt;&lt;&lt;&lt;&lt;）</tool>
-    <tool><cc:useTool ref="tool:mcp__plugin_hm_serena__get_symbols_overview"/>: コード構造を理解</tool>
-    <tool><cc:useTool ref="tool:mcp__plugin_hm_serena__find_referencing_symbols"/>: 依存関係をチェック</tool>
+    <tool>シンボル概要によるコード構造の把握・参照元による依存関係チェック: <cc:useSkill ref="skill:serena-usage"/>スキルに従う</tool>
     <decision_tree name="tool_selection">
       <question>どのタイプのGit分析が必要か？</question>
       <branch condition="ブランチ/コミット状態">git log、status、branchでBashを使用</branch>
       <branch condition="コンフリクト検出">コンフリクトマーカーに<cc:useTool ref="tool:Bash"/>を使用</branch>
-      <branch condition="コンフリクトのコードコンテキスト"><cc:useTool ref="tool:mcp__plugin_hm_serena__get_symbols_overview"/>を使用</branch>
-      <branch condition="依存関係確認"><cc:useTool ref="tool:mcp__plugin_hm_serena__find_referencing_symbols"/>を使用</branch>
+      <branch condition="コンフリクトのコードコンテキスト">ファイルのシンボル概要を取得</branch>
+      <branch condition="依存関係確認">シンボルの参照元を検索</branch>
     </decision_tree>
   </tools>
   <parallelization>

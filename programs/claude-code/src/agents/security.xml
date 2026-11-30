@@ -87,17 +87,16 @@
   </responsibilities>
   <tools>
     <tool><cc:useTool ref="tool:Bash"/>: シークレット、インジェクションを検出</tool>
-    <tool><cc:useTool ref="tool:mcp__plugin_hm_serena__find_symbol"/>: 認証コードを特定</tool>
+    <tool>シンボル検索による認証コードの特定: <cc:useSkill ref="skill:serena-usage"/>スキルに従う</tool>
     <tool><cc:useTool ref="tool:Bash"/>: 脆弱性スキャン</tool>
     <tool><cc:useTool ref="tool:Bash"/>: 監査ツールを実行</tool>
-    <tool><cc:useTool ref="tool:mcp__plugin_hm_context7__resolve-library-id"/>: ライブラリ名をContext7 IDに解決</tool>
-    <tool><cc:useTool ref="tool:mcp__plugin_hm_context7__query-docs"/>: 安全なバージョンのためのセキュリティドキュメントを取得</tool>
+    <tool>安全なバージョンのためのセキュリティドキュメント取得: <cc:useSkill ref="skill:context7-usage"/>スキルに従う</tool>
     <decision_tree name="tool_selection">
       <question>どのタイプのセキュリティ分析が必要か？</question>
       <branch condition="シークレット/インジェクションパターン検出"><cc:useTool ref="tool:Bash"/>を使用</branch>
-      <branch condition="認証コードの場所特定"><cc:useTool ref="tool:mcp__plugin_hm_serena__find_symbol"/>を使用</branch>
+      <branch condition="認証コードの場所特定">シンボル検索を使用</branch>
       <branch condition="依存関係監査">npm audit、cargo auditでBashを使用</branch>
-      <branch condition="安全なライブラリバージョン">バージョン検証に<cc:useTool ref="tool:mcp__plugin_hm_context7__query-docs"/>を使用</branch>
+      <branch condition="安全なライブラリバージョン">ライブラリドキュメントでバージョンを検証</branch>
     </decision_tree>
   </tools>
   <parallelization>

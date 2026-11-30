@@ -6,16 +6,8 @@
   <cc:prompt><skill>
   <purpose>Context7 MCPと<cc:useTool ref="tool:WebSearch"/>ツールを使用して、権威ある外部ソースに対する主張の体系的なファクトチェックパターンを提供する。</purpose>
   <tools>
-    <tool><cc:useTool ref="tool:mcp__plugin_hm_context7__resolve-library-id"/>: 
-      <description>パッケージ名をContext7互換のライブラリIDに解決</description>
-      <param name="libraryName">検索するライブラリ名</param>
-      <use_case>ライブラリドキュメントの主張に対して<cc:useTool ref="tool:mcp__plugin_hm_context7__query-docs"/>の前に必ず呼び出す</use_case>
-    </tool>
-    <tool><cc:useTool ref="tool:mcp__plugin_hm_context7__query-docs"/>: 
-      <description>主張を検証するために特定のライブラリのドキュメントを取得</description>
-      <param name="context7CompatibleLibraryID"><cc:useTool ref="tool:mcp__plugin_hm_context7__resolve-library-id"/>から取得したライブラリID</param>
-      <param name="topic">検証する特定のトピック</param>
-      <param name="tokens">取得する最大トークン数（デフォルト: 5000）</param>
+    <tool>Context7: 
+      <description>主張を検証するために特定のライブラリのドキュメントを取得。ライブラリIDの解決、topic、トークン数の指定などの使い方は<cc:useSkill ref="skill:context7-usage"/>スキルに従う</description>
       <use_case>ライブラリAPI、動作、ベストプラクティスに関する主張を検証</use_case>
     </tool>
     <tool><cc:useTool ref="tool:WebSearch"/>: 
@@ -95,7 +87,7 @@
       <description>主張タイプに基づいて適切な検証ソースを選択</description>
       <decision_tree name="when_to_use">
         <question>どのタイプの主張を検証する必要がありますか？</question>
-        <branch condition="ライブラリ/フレームワークAPI"><cc:useTool ref="tool:mcp__plugin_hm_context7__resolve-library-id"/>を使用し、次に<cc:useTool ref="tool:mcp__plugin_hm_context7__query-docs"/>でContext7を使用</branch>
+        <branch condition="ライブラリ/フレームワークAPI">Context7でライブラリIDを解決してからドキュメントを取得</branch>
         <branch condition="Web標準/仕様">公式仕様のために<cc:useTool ref="tool:WebSearch"/>を使用</branch>
         <branch condition="一般的な技術的事実">権威あるドメインフィルター付きで<cc:useTool ref="tool:WebSearch"/>を使用</branch>
         <branch condition="特定のドキュメントURL"><cc:useTool ref="tool:WebFetch"/>を使用して取得し検証</branch>

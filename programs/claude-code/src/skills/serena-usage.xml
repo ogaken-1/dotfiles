@@ -66,6 +66,22 @@
       <param name="new_name">新しいシンボル名</param>
       <use_case>参照更新を伴う一貫したリネーム</use_case>
     </tool>
+    <tool><cc:useTool ref="tool:mcp__plugin_hm_serena__write_memory"/>:
+      <description>プロジェクトのメモリ（Markdown）を名前を付けて保存する。同名のメモリは上書きされる</description>
+      <param name="memory_name">メモリ名（"/" でトピックに分けられる。例: "plan-approved"）</param>
+      <param name="content">保存する内容</param>
+      <use_case>承認された計画、マイグレーションパターン、ナレッジなど、後続のタスクやエージェントが参照する情報の永続化</use_case>
+    </tool>
+    <tool><cc:useTool ref="tool:mcp__plugin_hm_serena__list_memories"/>:
+      <description>保存されているメモリの一覧を取得</description>
+      <param name="topic">トピックで絞り込む（省略可）</param>
+      <use_case>読むべきメモリの名前が分からないときの最初のステップ</use_case>
+    </tool>
+    <tool><cc:useTool ref="tool:mcp__plugin_hm_serena__read_memory"/>:
+      <description>名前を指定してメモリを読み取る</description>
+      <param name="memory_name">読み取るメモリ名</param>
+      <use_case>作業開始時に既存の計画やパターンを確認する</use_case>
+    </tool>
   </tools>
   <concepts>
     <concept name="symbol_path">

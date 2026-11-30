@@ -64,17 +64,17 @@
       <objective>対象コードの現在の振る舞いを観察・理解する</objective>
       <step order="1">
         <action>対象コードの特定</action>
-        <tool><cc:useTool ref="tool:mcp__plugin_hm_serena__find_symbol"/>, <cc:useTool ref="tool:mcp__plugin_hm_serena__get_symbols_overview"/></tool>
+        <tool>シンボル検索、シンボル概要</tool>
         <output>対象シンボルとその依存関係</output>
       </step>
       <step order="2">
         <action>コードの振る舞いを観察</action>
-        <tool><cc:useTool ref="tool:mcp__plugin_hm_serena__find_symbol"/> (include_body=True)</tool>
+        <tool>シンボル検索（本体を含めて取得）</tool>
         <output>入力と出力の関係、副作用の特定</output>
       </step>
       <step order="3">
         <action>既存テストの確認</action>
-        <tool><cc:useTool ref="tool:Bash"/>, <cc:useTool ref="tool:mcp__plugin_hm_serena__get_symbols_overview"/></tool>
+        <tool><cc:useTool ref="tool:Bash"/>, シンボル概要</tool>
         <output>既存のテストパターンと不足箇所</output>
       </step>
     </phase>
@@ -87,7 +87,7 @@
       </step>
       <step order="2">
         <action>仕様化テストを作成</action>
-        <tool>Edit, <cc:useTool ref="tool:mcp__plugin_hm_serena__insert_after_symbol"/></tool>
+        <tool>Edit, シンボル単位の挿入</tool>
         <output>現在の振る舞いを記録するテスト</output>
       </step>
       <step order="3">
@@ -113,7 +113,7 @@
       <objective>リファクタリングのための接合部（Seam）を特定する</objective>
       <step order="1">
         <action>依存関係の分析</action>
-        <tool><cc:useTool ref="tool:mcp__plugin_hm_serena__find_referencing_symbols"/></tool>
+        <tool>シンボルの参照元検索</tool>
         <output>依存関係グラフ</output>
       </step>
       <step order="2">
@@ -170,20 +170,16 @@
     </strategy>
   </refactoring_strategies>
   <tools>
-    <tool><cc:useTool ref="tool:mcp__plugin_hm_serena__find_symbol"/>: シンボルの検索</tool>
-    <tool><cc:useTool ref="tool:mcp__plugin_hm_serena__get_symbols_overview"/>: ファイル構造の確認</tool>
-    <tool><cc:useTool ref="tool:mcp__plugin_hm_serena__find_referencing_symbols"/>: 依存関係の分析</tool>
-    <tool><cc:useTool ref="tool:mcp__plugin_hm_serena__insert_after_symbol"/>: 新規テストの挿入</tool>
-    <tool><cc:useTool ref="tool:mcp__plugin_hm_context7__resolve-library-id"/>: ライブラリ名をContext7 IDに解決</tool>
-    <tool><cc:useTool ref="tool:mcp__plugin_hm_context7__query-docs"/>: ライブラリドキュメントの取得</tool>
+    <tool>シンボルの検索・ファイル構造の確認・依存関係の分析・新規テストの挿入: <cc:useSkill ref="skill:serena-usage"/>スキルに従う</tool>
+    <tool>ライブラリドキュメントの取得: <cc:useSkill ref="skill:context7-usage"/>スキルに従う</tool>
     <tool><cc:useTool ref="tool:Bash"/>: ファイルの検索</tool>
     <tool><cc:useTool ref="tool:Edit"/>: コードの編集</tool>
     <tool><cc:useTool ref="tool:Bash"/>: テストランナーの実行</tool>
     <decision_tree name="tool_selection">
       <question>現在のフェーズは？</question>
-      <branch condition="observe"><cc:useTool ref="tool:mcp__plugin_hm_serena__find_symbol"/>, <cc:useTool ref="tool:mcp__plugin_hm_serena__get_symbols_overview"/>, <cc:useTool ref="tool:Bash"/></branch>
-      <branch condition="characterize">Edit, <cc:useTool ref="tool:mcp__plugin_hm_serena__insert_after_symbol"/>, Bash</branch>
-      <branch condition="identify_seams"><cc:useTool ref="tool:mcp__plugin_hm_serena__find_referencing_symbols"/>, <cc:useTool ref="tool:mcp__plugin_hm_serena__find_symbol"/></branch>
+      <branch condition="observe">シンボル検索、シンボル概要、<cc:useTool ref="tool:Bash"/></branch>
+      <branch condition="characterize">Edit, シンボル単位の挿入, Bash</branch>
+      <branch condition="identify_seams">シンボルの参照元検索、シンボル検索</branch>
     </decision_tree>
   </tools>
   <parallelization>
