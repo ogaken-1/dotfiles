@@ -29,6 +29,17 @@ defined("scope", s, "scope_parent") :- scope_parent(_, s).
 defined("skill", cat("skill:", substr(c, 8, strlen(c) - 8)), f) :-
   defined("command", c, f), defined("flag", "commandsAreSkills", _).
 
+// An MCP server reports its tool names only at run time (tools/list), so the profile emits one
+// defined("mcp-server", "mcp-server:<prefix>", f) per declared server, where <prefix> is the full
+// tool name up to the tool part (e.g. "mcp__plugin_hm_serena__"). Every referenced tool name under
+// a declared prefix, with a non-empty tool part, is defined. "mcp-server:" is 11 characters long.
+defined("tool", n, f) :-
+  (ref(_, "tool", n, _) ; norm(_, _, _, _, n, _)),
+  defined("mcp-server", s, f),
+  p = cat("tool:", substr(s, 11, strlen(s) - 11)),
+  strlen(n) > strlen(p),
+  substr(n, 0, strlen(p)) = p.
+
 // Dangling references. Names known to be removed are reported by removed_ref instead.
 // Kinds: skill/agent/command/tool for ordinary references, "norm" for an override pointing at a
 // norm key, "scope" for a norm's explicit scope, "target" for a norm's invoke target and "actor"

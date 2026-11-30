@@ -13,16 +13,31 @@ let
     rev = "0dda7b576f7bc64af8285d29e6367c33b88c887b";
     hash = "sha256-eZeqDhextYIkNYd1DnD9a0Jtbr/JKTj3yx6ccSyutIY=";
   };
+  # GoogleChrome/modern-web-guidance; only its modern-web-guidance skill is deployed.
+  modern-web-guidance-src = pkgs.fetchFromGitHub {
+    owner = "GoogleChrome";
+    repo = "modern-web-guidance";
+    rev = "4dd968349e54ca45a05dd5c818fb035c9054b022";
+    hash = "sha256-bqsUEI1yaGy1sd8DBJzG5cOv4Yv0RSYac6e9egqYFJU=";
+  };
 in
 {
-  # homeManagerModule is a module function, so it must go through `imports`, not mkMerge.
-  imports = [ (import ./eunomia.nix { inherit pkgs; }).homeManagerModule ];
+  imports = [ ../../pkgs/eunomia/hm-module.nix ];
   config = lib.mkMerge [
     (import ./settings.nix { inherit pkgs; })
     (import ./mcp-servers.nix { inherit pkgs config; })
     {
       nixpkgs.config.allowUnfree = true;
       programs.claude-code.enable = true;
+      programs.claude-code.eunomia = {
+        enable = true;
+        src = ./src;
+        platform = "claude-code-2.1.317";
+      };
+      programs.claude-code.skills = {
+        slide-generating = ./skills/slide-generating;
+        modern-web-guidance = "${modern-web-guidance-src}/skills/modern-web-guidance";
+      };
       programs.claude-code.plugins.pstack = "${pstack-src}/harness/pstack/claude-code";
       home.sessionVariables.CLAUDE_CODE_DISABLE_BACKGROUND_TASKS = "1";
       # claudeが起動時にマーケットプレイス更新のためにssh git@github.comすることを禁止したい。

@@ -93,7 +93,18 @@
         };
       };
       perSystem =
-        { pkgs, ... }:
+        { pkgs, system, ... }:
+        let
+          inherit (import ./lib/user.nix) username;
+          # The host that deploys on each system; its home-manager user carries the real checks.
+          hosts = {
+            x86_64-linux = inputs.self.nixosConfigurations.nixos;
+            aarch64-darwin = inputs.self.darwinConfigurations.sechs;
+          };
+          claudeCodeChecks = pkgs.lib.optionalAttrs (hosts ? ${system}) (
+            hosts.${system}.config.home-manager.users.${username}.programs.claude-code.eunomia.checks
+          );
+        in
         {
           checks =
             (
@@ -102,8 +113,7 @@
               |> pkgs.lib.mapAttrs' (name: drv: pkgs.lib.nameValuePair "eunomia-${name}" drv)
             )
             // (
-              (import ./programs/claude-code/eunomia.nix { inherit pkgs; }).checks
-              |> pkgs.lib.mapAttrs' (name: drv: pkgs.lib.nameValuePair "claude-code-${name}" drv)
+              claudeCodeChecks |> pkgs.lib.mapAttrs' (name: drv: pkgs.lib.nameValuePair "claude-code-${name}" drv)
             );
           devShells.default = pkgs.mkShellNoCC {
             packages = with pkgs; [

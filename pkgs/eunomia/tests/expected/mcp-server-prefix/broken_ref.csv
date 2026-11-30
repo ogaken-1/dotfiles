@@ -1,0 +1,4 @@
+skill:a	tool	tool:mcp__plugin_hm_ghost__x	skills/a.xml
+skill:a	tool	tool:mcp__plugin_hm_serena__	skills/a.xml
+skill:a	tool	tool:mcp__plugin_hm_seren	skills/a.xml
+skill:a#ghost	target	tool:mcp__plugin_hm_ghost__y	-

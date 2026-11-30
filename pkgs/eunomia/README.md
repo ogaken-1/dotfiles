@@ -10,7 +10,7 @@ eunomia は次の 3 つをする。
 
 1. 原本（`cc` 名前空間の XML）からプロンプト（`skills/` `agents/` `commands/` `CLAUDE.md`）を生成する。
 2. 原本から参照と規範の事実を抽出し、Claude Code の版ごとの事実（プラットフォームプロファイル）と合わせて Datalog（Soufflé、`checks.dl`）で検査する。
-3. 生成結果を home-manager の `programs.claude-code` に渡すモジュールを返す。
+3. home-manager モジュールとして、生成結果を `programs.claude-code` に置く。検査は同じ home-manager の設定（MCP サーバ、settings、ほかのモジュールが置いたスキルなど）を読んで行い、検査に通らなければ home-manager の世代がビルドできない。
 
 非目標: LLM が規範を守るかの検証、規範の文言の意味解析。
 
@@ -33,24 +33,25 @@ eunomia は次の 3 つをする。
 </cc:skill>
 ```
 
-Nix 側（`pkgs` は nixpkgs。flake の出力には出していないので、パスから import する）:
+Nix 側は home-manager のモジュール（flake の出力には出していないので、パスから import する）:
 
 ```nix
-let
-  eunomia = import ./pkgs/eunomia/lib { inherit pkgs; };
-  cc = eunomia.mkClaudeConfig {
-    src = ./src;
-    platform = eunomia.platforms."claude-code-2.1.317";
-    memory = null; # memory/user.xml を置かないなら null
-  };
-in
 {
-  imports = [ cc.homeManagerModule ]; # home-manager のモジュール
-  # flake-parts の perSystem なら: checks = pkgs.lib.mapAttrs' (n: v: pkgs.lib.nameValuePair "claude-code-${n}" v) cc.checks;
+  imports = [ ./pkgs/eunomia/hm-module.nix ];
+  programs.claude-code = {
+    enable = true;
+    eunomia = {
+      enable = true;
+      src = ./src; # memory/user.xml があれば CLAUDE.md になる
+      platform = "claude-code-2.1.317";
+    };
+  };
 }
 ```
 
-生成物（`cc.prompts`）はこうなる。`skills/hello/SKILL.md`:
+`nix flake check` に載せるには、ホスト構成の home-manager ユーザーから `programs.claude-code.eunomia.checks` を読む（このリポジトリの `flake.nix` を参照）。
+
+生成物（`checks.prompts`）はこうなる。`skills/hello/SKILL.md`:
 
 ```
 ---
@@ -77,7 +78,8 @@ xslt/to-prompt.xsl   原本 -> プロンプト本文
 xslt/to-frontmatter.xsl  原本 -> YAML front-matter
 xslt/check-origin.xsl  原本がパスから導いた種類・名前と食い違わないかの検査
 xslt/to-facts.xsl    原本 -> 事実（XSD で見えない誤りは失敗させる）
-lib/default.nix      mkClaudeConfig と platforms（公開 API）
+hm-module.nix        home-manager モジュール（公開 API）。設定を読み、配置と検査を組み立てる
+lib/default.nix      mkClaudeConfig と platforms（hm-module.nix とテストが使う純粋な中核）
 lib/{prompts,facts,profile,yaml}.nix  生成・事実抽出・プロファイル変換・YAML
 lib/origin.nix       原本のパス（<kinddir>/<name>.xml）から種類と名前を導く（シェル関数）
 lib/validate.nix     パス規約・XSD・パスとの一致の検証（validateOrigins。facts / prompts / checks.schema が共有）
@@ -88,9 +90,10 @@ tests/               回帰テスト（flake の checks に eunomia-* として�
 
 ```
 src/<kinddir>/<name>.xml ─ パス規約 + xmllint --schema cc.xsd + check-origin.xsl（validateOrigins）▶ check: schema
-  ├─ to-prompt.xsl + to-frontmatter.xsl ─▶ cc.prompts ─▶ check: prompts（= cc.prompts）
+  ├─ to-prompt.xsl + to-frontmatter.xsl ─▶ prompts ─▶ check: prompts（= prompts）
   └─ to-facts.xsl ─▶ defined / ref / scope_parent / norm / override / mention ─┐
-     プロファイル + mcp + permissionsAllow + hooks + extra ─▶ 同 8 種 ─────────┴▶ souffle checks.dl ▶ check: refs
+     プロファイル + mcp + permissionsAllow + hooks + defined ─▶ 同 8 種 ───────┴▶ souffle checks.dl ─┐
+     設定の不整合（findings）──────────────────────────────────────────────────────────────────────┴▶ check: refs
 ```
 
 ## 原本の置き場所
@@ -162,7 +165,7 @@ modality は要素名で決まる（obligation = O、prohibition = F、permissio
 - 規範要素（`cc:obligation` / `cc:prohibition` / `cc:permission`）は中身だけが出力され、要素自体は消える。既存のタグの内側に埋め込めば、移行前のプロンプトとバイト単位で同じになる（`<rule><cc:obligation …>本文</cc:obligation></rule>`）。`tests/prompts` の ask.xml は現行の ask の本文と一致することを確認した原本。
 - 参照要素は kind 接頭辞を除いた名前がテキストとして出る（`ref="skill:serena-usage"` → `serena-usage`、`agent="agent:explore"` → `explore`）。`cc:override` は何も出力しない。`cc:literal` は中身だけが出る。
 - front-matter は YAML。キー順は `name` `description`、残りは原本の順、最後に `extraFrontMatter`。`to-frontmatter.xsl` は原本由来のキーだけを出し、`---` の区切りと `extraFrontMatter` の連結は `lib/prompts.nix` のシェルが行う（`xsltproc --stringparam` は `'` と `"` を両方含む文字列を受け取れないため）。スカラーは `"` で囲み、`"` `\` と改行・タブ・復帰（`\n` `\t` `\r`）をエスケープする。`skills` / `tools` / `disallowedTools` はフロー形式（`["a", "b"]`）、`field` は `name` 属性をキーにした 1 行になる。
-- hooks のようにストアパスを含む値は原本に書かず、`mkClaudeConfig` の `extraFrontMatter."<root key>"` で渡す（Nix の attrset を YAML にする。真偽値と数値は引用符なし、`null` は `null`、空の attrset / リストは `{}` / `[]`）。原本由来のキーと `extraFrontMatter` のキーが重なるとビルドが失敗する（`<root key>: key '<key>' is defined by both the origin and extraFrontMatter`）。
+- hooks のようにストアパスを含む値は原本に書かず、`mkClaudeConfig` の `extraFrontMatter."<root key>"` で渡す（Nix の attrset を YAML にする。真偽値と数値は引用符なし、`null` は `null`、空の attrset / リストは `{}` / `[]`。モジュールには対応する option がない）。原本由来のキーと `extraFrontMatter` のキーが重なるとビルドが失敗する（`<root key>: key '<key>' is defined by both the origin and extraFrontMatter`）。
 
 出力先: `skills/<n>/SKILL.md`、`agents/<n>.md`、`commands/<n>.md`、`memory/<n>.md`（front-matter なしで本文のみ）。出力パスが重複する、`extraFrontMatter` のキーに対応する原本がない、といった場合はビルドが失敗する。
 
@@ -171,8 +174,9 @@ modality は要素名で決まる（obligation = O、prohibition = F、permissio
 `to-facts.xsl` が原本から、`lib/profile.nix` がプロファイルと宣言から、次の 8 種の事実（`facts/<relation>.facts`、TSV）を作る。識別子はすべて `kind:name` の完全形。
 
 ```
-defined(Kind, Name, File)         # 原本のルート / プロファイル / mcp / extra。File は src からの相対パス、プロファイル由来は "claude-code-<版>"、extra は "extra"
+defined(Kind, Name, File)         # 原本のルート / プロファイル / mcp / 原本の外で置かれた名前（defined）。File は src からの相対パス、プロファイル由来は "claude-code-<版>"、原本の外は "extra"
                                   # Kind="flag" はプラットフォームのフラグ（commandsAreSkills）。true なら checks.dl が command:<n> から skill:<n> も導出する
+                                  # Kind="mcp-server" は宣言された MCP サーバの完全名の接頭辞（Name は "mcp-server:mcp__plugin_hm_serena__" など）。checks.dl が、その接頭辞で始まりツール部分が空でない参照中の tool:<名前> を定義済みにする
                                   # 加えて Kind="norm"（全規範要素のグローバルキー）と Kind="scope"（エンティティの既定 scope。scope_parent の scope は checks.dl が "scope_parent" で定義）
 ref(Src, Kind, Name, File)        # 参照要素、front-matter の skills/tools/disallowedTools、permissionsAllow（ツール部分と、Skill(x) / Agent(x) の引数）、hooks の matcher
                                   # 加えて Kind="norm"（cc:override の over/under。Src はルートの key）と Kind="scope"（規範の明示的な @scope。Src は規範のグローバルキー）
@@ -241,7 +245,7 @@ mention(Src, Name, File)          # 原本。印なしで書かれたツール�
 
 ## 失敗時の表示
 
-`mkClaudeConfig` の `refsReport` と `refs` check が出す形式（ソート済み）:
+`programs.claude-code.eunomia.refsReport` と `refs` check が出す形式（ソート済み）:
 
 ```
 参照切れ: skill:plan-workflow -> skill:ghost (skills/plan-workflow.xml, 種別: skill)
@@ -251,9 +255,12 @@ mention(Src, Name, File)          # 原本。印なしで書かれたツール�
 削除済み（後継なし）: agent:bad -> tool:TodoWrite
 規範の衝突: memory:user#no-enter-plan-mode <-> skill:plan-workflow#exit-via-exitplanmode
 未注釈の参照: skill:plan-workflow -> tool:Glob (skills/plan-workflow.xml)
-要約: 参照切れ 3 件、削除済み 2 件、規範の衝突 1 件、未注釈の参照 1 件（合計 7 件）
-全文は nix log <drv> か、mkClaudeConfig の refsReport をビルドして見る
+設定の不整合: skills.helper は src と別のモジュールの両方で定義されている
+要約: 参照切れ 3 件、削除済み 2 件、規範の衝突 1 件、未注釈の参照 1 件、設定の不整合 1 件（合計 8 件）
+全文は nix log <drv> か、programs.claude-code.eunomia.refsReport をビルドして見る
 ```
+
+`設定の不整合` は事実ではなく home-manager の設定から見つかる食い違い（§配置と検査）。assertion にせず `refs` check の指摘にして、ほかの指摘と同じ報告と件数にまとめている。
 
 末尾の 2 行は件数の要約と全文の見方。`nix build` は失敗したビルドログの末尾 25 行しか表示しないので、報告が長くても件数が見えるよう最後に置く。問題がなければ報告は空のまま（要約も出ない）。
 
@@ -270,68 +277,71 @@ Claude Code の仕様に依存する事実を 1 版 1 ファイル（`platforms/
 | `builtinSkills` | 組み込みスキル名のリスト（省略可）。`defined("skill", "skill:<n>", <ラベル>)` になる。2.1.317 は 2026-11-12 にメインセッションで確認した 17 個（`code-review` `simplify` など） |
 | `commandsAreSkills` | `true`（省略時は false）のとき、カスタムコマンド `command:<n>` を `skill:<n>` としても定義済みにする（Skill ツールからコマンドを呼べるため）。プロファイルは `defined("flag", "commandsAreSkills", <ラベル>)` を出し、`checks.dl` が `command:` を `skill:` に読み替えて導出する（コマンド名は評価時には分からないため） |
 | `requires` | `{ act; pre; }` のリスト。`act` は `pre` を前提にする（2.1.317: `ExitPlanMode` → `EnterPlanMode`） |
-| `mcpNaming` | `direct` / `plugin` / `connector` の完全名の組み立て関数 |
+| `mcpNaming` | `direct` / `plugin` / `connector` の完全名の組み立て関数。ツール部分を空にして呼び、サーバの接頭辞（`mcp__plugin_hm_serena__` など）を作る |
 | `agents` | 組み込みエージェントごとの `userMemory` / `projectMemory`（CLAUDE.md を継承するか）。`null` は未測定で、継承ありとみなす（衝突の見逃しより誤検出を選ぶ） |
-| `customAgents` | カスタムエージェント（src の `cc:agent` と `extra.agents`）に当てる同じ組 |
+| `customAgents` | カスタムエージェント（src の `cc:agent`）に当てる同じ組 |
 
 - `autoMemory` はプロファイルに持たない（原本の外で実行時に書かれるため、検査の事実にならない）。
-- 生成される事実: `defined`（tools、mcp の完全名、agents のキーと `agent:main`、`builtinSkills`、`commandsAreSkills` のフラグ）、`requires`、`removed`、`scope_parent`（`scope:session` は常に両 memory の子。各エージェントは継承フラグに従う）。組み込みエージェント名は大文字小文字を区別する（`Explore`、`Plan`）。
+- 生成される事実: `defined`（tools、mcp のサーバごとの接頭辞（Kind `mcp-server`）、agents のキーと `agent:main`、`builtinSkills`、`commandsAreSkills` のフラグ）、`requires`、`removed`、`scope_parent`（`scope:session` は常に両 memory の子。各エージェントは継承フラグに従う）。組み込みエージェント名は大文字小文字を区別する（`Explore`、`Plan`）。
 - 2.1.317 の実測では general-purpose と statusline-setup は継承あり、`Explore` は継承なし。継承はバージョンで変わるため、原本ではなくプロファイルに持たせる。
 
 運用: Claude Code を更新したら新版のプロファイルを複製して作り、`platform` を差し替えて `nix flake check` を実行する。削除されたツールは `removed_ref`、継承の変化は `conflict` の増減として列挙される。原本を直すか、`cc:override` で意図を明示する。
 
 ## Nix API
 
-`mkClaudeConfig` の引数:
+公開 API は home-manager モジュール `hm-module.nix`。option は `programs.claude-code.eunomia` の下にある:
 
-| 引数 | 内容 |
+| option | 内容 |
 |---|---|
-| `src` | 必須。原本 XML のディレクトリ（再帰的に `*.xml` を読む） |
-| `platform` | 必須。`eunomia.platforms."claude-code-<版>"` |
-| `mcp` | `{ <server> = { plugin = "hm"; tools = [ … ]; }; }`。`plugin` を指定すると `mcp__plugin_<plugin>_<server>__<tool>`、`connector = true` なら `mcp__claude_ai_<server>__<tool>`、どちらもなければ `mcp__<server>__<tool>` で tool として定義する |
-| `permissionsAllow` | `settings.permissions.allow` の値。ツール部分（`Bash(git status *)` なら `Bash`）を ref として検査する。`Skill(<x>)` の引数は skill への参照、`Agent(<x>)` の引数は agent への参照としても検査する（`Skill(execute)` で `execute` が未定義なら `broken_ref`。`Agent(Explore)` は組み込みエージェントなので通る）。引数が名前（`[A-Za-z0-9][A-Za-z0-9_.-]*`）全体でなければ（`Skill(foo:*)`、`Skill(foo *)` など）検査しない |
-| `hooks` | `settings.hooks` の値。`matcher`（`\|` 区切り）を ref として検査する |
-| `extra` | 原本の外で管理するもの。`extra.<skills\|agents\|commands\|tools\|memory>.<name>` のうち、配置するものだけが defined になる。値が `null` の名前は配置されず、defined にもならない（その名前への参照は `broken_ref`）。`extra.skills.<name> = <path>` はスキルのディレクトリとして `skills/<name>` に、`extra.agents.<name> = <path>` / `extra.commands.<name> = <path>` は Markdown ファイルとして `agents/<name>.md` / `commands/<name>.md` にコピーされる。src 由来の同名の出力とぶつかるとビルド失敗 |
-| `extraFrontMatter` | `{ "<root key>" = <attrset>; }`。その原本の front-matter の末尾に YAML で追加する。原本と同じキーを書くとビルド失敗 |
-| `memory` | `"user"`（既定）か `null` だけを受け付ける（それ以外は評価時に throw）。`"user"` のとき `memory/user.md` を `~/.claude/CLAUDE.md` にし、`memory/user.xml` が無くて `memory/user.md` が生成されなければ `prompts` のビルドが失敗する。`null` なら CLAUDE.md を触らない。project 用の memory（`memory/project.xml`）は `prompts` に生成するが、home-manager では配置しない |
+| `enable` | eunomia を有効にする |
+| `src` | 必須。原本 XML のディレクトリ。`memory/user.xml` があれば、生成した `memory/user.md` を `<configDir>/CLAUDE.md` に置く。無ければ CLAUDE.md を触らない。project 用の memory（`memory/project.xml`）は生成するが配置しない |
+| `platform` | 必須。プロファイル名（`platforms/` のファイル名。`"claude-code-2.1.317"` など）。知らない名前は評価時に有効な名前の一覧つきでエラー |
+| `enforceChecks` | 既定 `true`。§配置と検査 |
+| `checks`（読み取り専用） | `{ schema; prompts; refs; }`。§検査一覧 |
+| `refsReport`（読み取り専用） | 失敗時の表示形式の報告（問題がなければ空）。検査の指摘があっても、この derivation 自体は失敗しない。ただし原本の検証（`schema`）が失敗しているときは、事実が作れないのでビルドできない |
 
-返り値:
+モジュールが設定から読むもの（同じ値を二度書かない）:
 
-| 名前 | 内容 |
+| 入力 | 読む場所 |
 |---|---|
-| `prompts` | 生成物の derivation（`skills/` `agents/` `commands/` `memory/`、`extra.skills` / `extra.agents` / `extra.commands` のコピーを含む） |
-| `verifiedPrompts` | 検査を通った `prompts`（中身は同じで、`prompts` への symlink）。`schema` / `prompts` と、`refs` と同じ判定（`refsReport` が空であること）に依存し、どれかが失敗すればビルドが失敗する。失敗時のログは `refs` check と同じ報告（件数の要約が末尾）。参照するだけでは何もビルドしない（IFD なし） |
-| `facts` | Soufflé に渡した facts ディレクトリ（デバッグ用） |
-| `refsReport` | 失敗時の表示形式の報告（問題がなければ空）。検査の指摘があっても、この derivation 自体は失敗しない。ただし原本の検証（`schema`）が失敗しているときは、事実が作れないので `refsReport` もビルドできない |
-| `checks` | `{ schema; prompts; refs; }` |
-| `enforceChecks`（引数） | 既定 `true`。§配置と検査 |
-| `homeManagerModule` | `programs.claude-code.{skills, agentsDir, commandsDir}` と `home.file."<configDir>/CLAUDE.md".source` を設定する（配置元は既定で `verifiedPrompts`） |
+| 許可ルール | `programs.claude-code.settings.permissions.allow`。ツール部分（`Bash(git status *)` なら `Bash`）を ref として検査する。`Skill(<x>)` の引数は skill への参照、`Agent(<x>)` の引数は agent への参照としても検査する（`Skill(execute)` で `execute` が未定義なら `broken_ref`。`Agent(Explore)` は組み込みエージェントなので通る）。引数が名前（`[A-Za-z0-9][A-Za-z0-9_.-]*`）全体でなければ（`Skill(foo:*)`、`Skill(foo *)` など）検査しない |
+| フック | `programs.claude-code.settings.hooks`。`matcher`（`\|` 区切り）を ref として検査する |
+| MCP サーバ | `programs.claude-code.mcpServers`（`enableMcpIntegration` と `programs.mcp.enable` が両方 true なら `programs.mcp.servers` も）のうち無効でないもの。サーバごとに接頭辞 `mcp__plugin_hm_<server>__` を宣言し、その接頭辞で始まるツール名をすべて定義済みとする（ツール名は実行時の `tools/list` でしか分からないので、サーバ単位で検査する）。`hm` は home-manager の claude-code モジュールが合成するプラグインの名前で、モジュール内の let 束縛なので設定からは読めず、`hm-module.nix` に同じ値を書いている |
+| 原本の外のスキル・エージェント・コマンド | `programs.claude-code.{skills,agents,commands}` の名前から src 由来の名前を除いたもの。どのモジュールが置いたものでも定義済みになる。プラグイン（`programs.claude-code.plugins`）の中身は IFD なしでは読めないので数えない |
+
+中核の `lib/default.nix` の `mkClaudeConfig` は home-manager を知らない純粋な関数で、モジュールとテストが使う。引数は `src` `platform` `mcp`（`{ <server> = { plugin = "hm"; }; }`。接頭辞は `mcp__plugin_hm_<server>__`。`{ connector = true; }` なら `mcp__claude_ai_<server>__`、`{ }` なら `mcp__<server>__`）`permissionsAllow` `hooks` `defined`（`{ skills = [ … ]; agents = [ … ]; commands = [ … ]; }`）`findings`（文字列のリスト。`設定の不整合` として報告し数える）`extraFrontMatter`。返り値は `{ prompts; facts; refsReport; checks; }`。
 
 ### 配置と検査
 
-既定（`enforceChecks = true`）では、`homeManagerModule` は `prompts` ではなく `verifiedPrompts` から配置する。そのため、参照切れ・削除済みの参照・規範の衝突・未注釈の参照・原本の検証エラーがあると、`rake switch`（home-files のビルド）自体が失敗し、ログに `refs` check と同じ報告が出る。`nix flake check` を走らせなくても、検査に通らない設定は配置されない。
+src の `<kinddir>/<name>.xml` を `builtins.readDir` で列挙し（IFD なし）、名前ごとに `programs.claude-code.skills.<n> = "${prompts}/skills/<n>"`、`agents.<n>` / `commands.<n>` も同様に置く。ほかのモジュールも同じ attrset に追加できる。
 
-- home-manager の評価（`nix eval` で option の値を見る程度）は検査を走らせない。検査が走るのはビルドのときだけ。
-- 検査を一時的に無効にして配置したいときは `mkClaudeConfig { …; enforceChecks = false; }` にする。`homeManagerModule` は従来どおり `prompts` から配置する。
-- リスク: `enforceChecks = false` では、壊れた設定（存在しないスキルへの参照、衝突する規範、削除済みツールの参照）がそのまま `~/.claude` に入り、実行時に初めて問題になる。`nix flake check` には引き続き検査が残るが、配置を止めない。直したら `true` に戻すこと。
+配置する値は `prompts`（原本だけに依存する）を指し、検査は `home.checks` に入れる。home-manager の `home-manager-generation` は `home.checks` に依存するので、参照切れ・削除済みの参照・規範の衝突・未注釈の参照・設定の不整合・原本の検証エラーがあると、`rake switch` は世代のビルドで失敗し、ログに `refs` check の報告が出る。配置する値を検査済みの derivation にできないのは、検査が `programs.claude-code.skills` の名前を読むため。その値が検査に依存すると、名前の集合を求めるのに自分自身の値が要り、評価が無限再帰になる（試作で確認した）。
 
-home-manager の `programs.claude-code.memory.source` は廃止され `context` になった。`context` は Nix のパスリテラルのときだけ source として扱われ、ストアパスの文字列を渡すと本文として書かれる。そのため `homeManagerModule` は `home.file` で CLAUDE.md を置く。`settings.permissions.allow` は設定しない（`permissionsAllow` は検査にだけ使う）。
+- option の値を `nix eval` で見るだけでは何もビルドしない（`allow-import-from-derivation = false` でも評価できる）。値は未検査の `prompts` を指すが、配置するのは検査に通った世代だけ。
+- 検査を一時的に無効にして配置したいときは `enforceChecks = false` にする。`home.checks` から検査が外れる。
+- リスク: `enforceChecks = false` では、壊れた設定がそのまま `~/.claude` に入り、実行時に初めて問題になる。`nix flake check` には引き続き検査が残るが、配置を止めない。直したら `true` に戻すこと。
+
+`設定の不整合` として報告するもの:
+
+- src の名前を、ほかのモジュールも `skills` / `agents` / `commands` に定義しているもの。文字列の定義どうしは `either lines path` が連結して衝突にならないので、マージ後の値がモジュールの置いた値と違うかで見つける（パスリテラルとの衝突は home-manager の型が評価時に止める）。
+
+home-manager の `programs.claude-code.memory.source` は廃止され `context` になった。`context` は Nix のパスリテラルのときだけ source として扱われ、ストアパスの文字列を渡すと本文として書かれる。そのためモジュールは `home.file` で CLAUDE.md を置く。
 
 ## 検査一覧
 
-mkClaudeConfig が返す `checks`（利用者の設定に対する検査）:
+`programs.claude-code.eunomia.checks`（利用者の設定に対する検査）。このリポジトリの `flake.nix` は、各 system に配置するホスト構成（x86_64-linux は `nixosConfigurations.nixos`、aarch64-darwin は `darwinConfigurations.sechs`）の home-manager ユーザーから読み、`claude-code-` を付けて `checks` に載せる:
 
 | check | 内容 | 失敗条件 |
 |---|---|---|
 | `schema` | `src` の全 XML を、パス規約（`<kinddir>/<name>.xml`）、`xmllint --schema cc.xsd`、`check-origin.xsl`（パスとの一致）で検証する derivation（`lib/validate.nix` の `validateOrigins`）。事実抽出とプロンプト生成も同じ derivation に依存するので、検証は 1 回だけ実行される。`src` のルートが空白を含むパスでも扱える | パス規約違反 / invalid / パスと食い違う |
 | `prompts` | 生成物（`prompts`）そのもの。生成が通ること自体が検査になる | 変換エラー |
-| `refs` | 事実を `checks.dl` で評価 | `broken_ref` / `removed_ref` / `conflict` / `unannotated_ref` が空でない |
+| `refs` | 事実を `checks.dl` で評価し、設定の不整合と合わせて報告 | `broken_ref` / `removed_ref` / `conflict` / `unannotated_ref` / 設定の不整合が空でない |
 
 このリポジトリの flake の `checks`（`tests/default.nix`、名前は `eunomia-` 付き。eunomia 自身の回帰テスト）:
 
 | check | 内容 |
 |---|---|
-| `eunomia-rules` | `tests/fixtures/<case>/*.facts` を `checks.dl` で評価し、`tests/expected/<case>/*.csv` と比較（衝突・override 解決・削除済み・エージェント継承・未注釈の参照など）。空になる facts / csv は置かなくてよい |
+| `eunomia-rules` | `tests/fixtures/<case>/*.facts` を `checks.dl` で評価し、`tests/expected/<case>/*.csv` と比較（衝突・override 解決・削除済み・エージェント継承・未注釈の参照・MCP サーバの接頭辞など）。空になる facts / csv は置かなくてよい |
 | `eunomia-schema` | `tests/schema/valid/*.xml` は valid、`invalid/*.xml` は invalid |
 | `eunomia-facts` | `tests/facts/<case>` の原本から抽出した事実を期待値と比較（`unannotated` はツール名、`unannotated-names` はスキル・エージェント・コマンド名の未注釈の参照の検出・非検出の網羅。`profile/` があれば手書きのプロファイル事実として渡す） |
 | `eunomia-factsErrors` | XSD は通るが to-facts.xsl が拒否すべき原本（`xsl-*.xml`。kind / name は `--stringparam` で渡す）と、XSD が拒否すべき原本（`schema-*.xml`） |
@@ -341,7 +351,7 @@ mkClaudeConfig が返す `checks`（利用者の設定に対する検査）:
 | `eunomia-prompts` | 生成プロンプトを `tests/prompts/expected` とバイト単位で比較 |
 | `eunomia-profile` | プロファイルから生成した事実を期待値と比較（ワイルドカード等の非検査含む）。カスタムエージェントの scope は本番の経路（`appendCustomAgentScopes`）で付与して確認 |
 | `eunomia-spaces` | `src` のルートが空白を含むパスでも、検証・事実抽出・生成が通る |
-| `eunomia-mkClaudeConfigOk` | `mkClaudeConfig` の `checks` と出力レイアウト（extra skill、カスタムエージェントの scope） |
+| `eunomia-mkClaudeConfigOk` | `mkClaudeConfig` の `checks` と出力レイアウト（`defined` の名前、カスタムエージェントの scope） |
 | `eunomia-mkClaudeConfigBroken` / `BrokenCheckTail` | 壊れた原本の `refsReport` が期待行と完全一致（末尾 2 行は要約）/ 失敗した refs check の出力も要約で終わる |
 | `eunomia-mkClaudeConfigBuiltinSkill` / `CommandsAreSkills` / `realProfileRemoved` | 組み込みスキルへの参照は参照切れにならない / `commandsAreSkills` の true と false / 実プロファイルの `removed` の後継 |
 | `eunomia-mkClaudeConfigUnannotated` / `realProfileAmbiguous` | 未注釈の参照が `refsReport` に出て（要約に件数が入り）`refs` check が失敗する / 実プロファイルの `ambiguousToolNames` |
@@ -349,11 +359,11 @@ mkClaudeConfig が返す `checks`（利用者の設定に対する検査）:
 | `eunomia-cdataRejected` / `cdataPlainOk` | `<` か `&` を含む CDATA の原本は検証で失敗する / 含まない CDATA は通る |
 | `eunomia-promptsQuoting` / `eunomia-promptsDuplicateKey` | `extraFrontMatter` に `'` と `"` の両方があっても生成できる / 原本とキーが重なると失敗する |
 | `eunomia-yamlRoundTrip` | `toYaml` の出力を YAML パーサで読み戻すと元の値と一致する（制御文字、null、空の要素） |
-| `eunomia-mkClaudeConfigNullExtra` / `ExtraPlacement` / `ExtraCollision` | `extra` の null は定義済みにならない / agents・commands のコピーと定義 / 同名の衝突で失敗 |
-| `eunomia-mkClaudeConfigMemoryMissing` / `MemoryArg` | memory の原本が無いと `prompts` が失敗する / `memory` 引数は `"user"` か null だけ |
-| `eunomia-homeManagerModule` | 固定した home-manager と評価し、CLAUDE.md が本文になっていること、配置内容が `prompts` と同じであることを確認 |
-| `eunomia-homeManagerEnforced` | 壊れた原本では option の値が `verifiedPrompts` を指し（評価のみ）、その `verifiedPrompts` のビルドが `refs` と同じ報告（見出し・指摘・末尾の要約）で失敗する |
-| `eunomia-homeManagerUnenforced` | 同じ壊れた原本でも `enforceChecks = false` なら配置（home-files）がビルドできる |
+| `eunomia-homeManagerModule` | 固定した home-manager でモジュールを評価し、settings と mcpServers を読んで検査が通ること、配置内容が `prompts` と同じで CLAUDE.md が本文になっていること、`home.checks` が `checks` と一致することを確認 |
+| `eunomia-homeManagerEnforced` | 壊れた原本では `refs` が `home.checks` に入り、`home-manager-generation` の依存になり、そのビルドが報告つきで失敗する |
+| `eunomia-homeManagerUnenforced` | 同じ壊れた原本でも `enforceChecks = false` なら `home.checks` が空で、配置（home-files）がビルドできる |
+| `eunomia-hmExtrasDefined` | ほかのモジュールが置いたスキル・エージェント・コマンドが定義済みになる。`memory/user.xml` が無ければ CLAUDE.md を置かない |
+| `eunomia-hmFindings` | `mcpServers` のサーバの接頭辞を持つツールは定義済みで、無効なサーバと未宣言のサーバの接頭辞は参照切れになる。src の名前とほかのモジュールの定義の衝突が `設定の不整合` として報告される |
 
 ## 既知の制約
 
@@ -365,12 +375,13 @@ mkClaudeConfig が返す `checks`（利用者の設定に対する検査）:
 - override の推移閉包は取らない。衝突ごとに明示が必要。
 - **スキル・エージェント・コマンド名の検出は小文字の名前だけ**: `<name>スキル` などの日本語と `<name> skill` などの英語のパターンは、name が `[a-z][a-z0-9_.-]*`（小文字の英字で始まり、大文字を含まない。慣例の kebab-case）のものだけを検出する。`CLIコマンド` `Gitコマンド` `2エージェント` のような語の誤検出を避けるためで、`lintコマンド` は検出される。大文字を含む名前（組み込みエージェントの `Explore` `Plan` など）はこれらのパターンでは検出されず、印を付けるかどうかは書き手に任される（`/<name>` のパターンは定義済みの名前だけを見るので影響を受けない）。
 - **XSD の限界**: `cc:prompt` の中は `xs:any`（`##local`、lax）なので、深い位置にある未宣言の cc 要素は XSD では検出できず、to-facts.xsl が検出して失敗する。パスとの食い違い（ルート要素、`key`、`cc:name`、`level`）は XSD では書けないので、`check-origin.xsl` が検査する（`validateOrigins` が呼ぶ）。ファイル内の override の keyref は実現していない（書式の検査のみ。解決は Soufflé 側にもない）。
+- **MCP のツール名は検査しない**: MCP サーバのツール名は実行時の `tools/list` でしか分からないので、`mcp__` の名前はサーバの接頭辞が宣言されているかだけを見る。宣言されたサーバの存在しないツール名（`mcp__plugin_hm_serena__typo`）は検出しない。
 - **検査しないもの**: `permissionsAllow` のワイルドカード（`*` を含むもの）とサーバ単位の許可（`mcp__<server>`）。`Skill(<x>)` / `Agent(<x>)` の引数のうち、名前として解釈できないもの（`*`、スペース、コロンを含む `Skill(foo:*)` など）。`PreToolUse` / `PostToolUse` / `PostToolUseFailure` / `PermissionRequest` 以外のフックの matcher。名前として解釈できない matcher（正規表現など）。
 - プロファイルの正しさは人手の更新に依存する。
 
 ## 計画中（未実装）
 
-以下は設計のみで、実装はない（`mkClaudeConfig` は `lrml` / `probe` を返さず、flake にも対応する check はない）。
+以下は設計のみで、実装はない（モジュールは `lrml` / `probe` を返さず、flake にも対応する check はない）。
 
 **LegalRuleML エクスポートと往復一致**: 全原本の規範・override を `norms.lrml.xml`（compact 形式）に出力し、公式 XSD で検証する。さらに、そこから抽出した `norm` / `override` を to-facts.xsl の出力と `sort | diff` して一致を要求し、写像の取りこぼしを検出する。公式 XSD は `pkgs.fetchurl`（ハッシュ固定）で取得し、同梱しない。
 

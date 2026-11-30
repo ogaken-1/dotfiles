@@ -1,0 +1,2 @@
+skill:a#use	O	agent:*	cc:invoke	tool:mcp__plugin_hm_serena__find_symbol	scope:skill:a
+skill:a#ghost	O	agent:*	cc:invoke	tool:mcp__plugin_hm_ghost__y	scope:skill:a

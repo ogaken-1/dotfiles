@@ -3,9 +3,9 @@ tool	tool:Bash	claude-code-9.9.9
 tool	tool:EnterPlanMode	claude-code-9.9.9
 tool	tool:ExitPlanMode	claude-code-9.9.9
 tool	tool:Agent	claude-code-9.9.9
-tool	tool:mcp__plugin_hm_serena__find_symbol	claude-code-9.9.9
-tool	tool:mcp__claude_ai_Notion__notion-search	claude-code-9.9.9
-tool	tool:mcp__fs__read	claude-code-9.9.9
+mcp-server	mcp-server:mcp__plugin_hm_serena__	claude-code-9.9.9
+mcp-server	mcp-server:mcp__claude_ai_Notion__	claude-code-9.9.9
+mcp-server	mcp-server:mcp__fs__	claude-code-9.9.9
 agent	agent:Explore	claude-code-9.9.9
 agent	agent:general-purpose	claude-code-9.9.9
 agent	agent:Plan	claude-code-9.9.9

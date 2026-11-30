@@ -391,15 +391,9 @@ let
       actual = profileFacts {
         platform = small;
         mcp = {
-          serena = {
-            plugin = "hm";
-            tools = [ "find_symbol" ];
-          };
-          Notion = {
-            connector = true;
-            tools = [ "notion-search" ];
-          };
-          fs.tools = [ "read" ];
+          serena.plugin = "hm";
+          Notion.connector = true;
+          fs = { };
         };
         permissionsAllow = [
           "Read"
@@ -497,7 +491,6 @@ let
   spacesConfig = mkClaudeConfig {
     src = spacesSrc;
     platform = realProfile;
-    memory = null;
   };
 
   spaces = pkgs.runCommand "eunomia-spaces" { } ''
@@ -524,10 +517,7 @@ let
   okConfig = mkClaudeConfig {
     src = ./mkclaude/ok-src;
     platform = realProfile;
-    mcp.serena = {
-      plugin = "hm";
-      tools = [ "find_symbol" ];
-    };
+    mcp.serena.plugin = "hm";
     permissionsAllow = [
       "Read"
       "Bash(git status *)"
@@ -540,19 +530,17 @@ let
         hooks = [ ];
       }
     ];
-    extra.skills.slide-generating = ./mkclaude/slide-skill;
+    defined.skills = [ "slide-generating" ];
   };
 
   mkClaudeConfigOk = pkgs.linkFarm "eunomia-mkclaudeconfig-ok" (
     okConfig.checks
     // {
-      # The extra skill is copied next to the skills generated from src.
       layout = pkgs.runCommand "eunomia-mkclaudeconfig-layout" { } ''
         test -f ${okConfig.prompts}/skills/helper/SKILL.md
-        test -f ${okConfig.prompts}/skills/slide-generating/SKILL.md
         test -f ${okConfig.prompts}/agents/worker.md
-        test -d ${okConfig.prompts}/commands
         test -f ${okConfig.prompts}/memory/user.md
+        grep -qxF "$(printf 'skill\tskill:slide-generating\textra')" ${okConfig.facts}/defined.facts
         # Custom agents inherit the memory scopes (generated from the defined rows, no IFD).
         grep -qxF "$(printf 'scope:agent:worker\tscope:memory:user')" ${okConfig.facts}/scope_parent.facts
         touch $out
@@ -645,7 +633,6 @@ let
   builtinSkillConfig = mkClaudeConfig {
     src = ./mkclaude/builtin-src;
     platform = realProfile;
-    memory = null;
   };
 
   mkClaudeConfigBuiltinSkill = pkgs.runCommand "eunomia-mkclaudeconfig-builtin-skill" { } ''
@@ -678,7 +665,6 @@ let
     mkClaudeConfig {
       src = ./mkclaude/command-skill-src;
       inherit platform;
-      memory = null;
     };
 
   mkClaudeConfigCommandsAreSkills =
@@ -687,99 +673,12 @@ let
         test ! -s ${(commandSkillConfig realProfile).refsReport}
         printf '%s\n' \
           '参照切れ: skill:caller -> skill:ask (skills/caller.xml, 種別: skill)' \
-          '要約: 参照切れ 1 件、削除済み 0 件、規範の衝突 0 件、未注釈の参照 0 件（合計 1 件）' \
-          '全文は nix log <drv> か、mkClaudeConfig の refsReport をビルドして見る' \
+          '要約: 参照切れ 1 件、削除済み 0 件、規範の衝突 0 件、未注釈の参照 0 件、設定の不整合 0 件（合計 1 件）' \
+          '全文は nix log <drv> か、programs.claude-code.eunomia.refsReport をビルドして見る' \
           > expected
         diff -u expected ${(commandSkillConfig (realProfile // { commandsAreSkills = false; })).refsReport}
         touch $out
       '';
-
-  # extra.<kind>.<n> = null places nothing, so it must not count as defined either.
-  nullExtraConfig = mkClaudeConfig {
-    src = ./mkclaude/null-extra-src;
-    platform = realProfile;
-    memory = null;
-    extra = {
-      skills = {
-        foo = null;
-        bar = ./mkclaude/slide-skill;
-      };
-      agents.ghost-agent = null;
-    };
-  };
-
-  mkClaudeConfigNullExtra =
-    pkgs.runCommand "eunomia-mkclaudeconfig-null-extra" { nativeBuildInputs = [ pkgs.diffutils ]; }
-      ''
-        printf '%s\n' \
-          '参照切れ: skill:user-skill -> agent:ghost-agent (skills/user-skill.xml, 種別: agent)' \
-          '参照切れ: skill:user-skill -> skill:foo (skills/user-skill.xml, 種別: skill)' \
-          '要約: 参照切れ 2 件、削除済み 0 件、規範の衝突 0 件、未注釈の参照 0 件（合計 2 件）' \
-          '全文は nix log <drv> か、mkClaudeConfig の refsReport をビルドして見る' \
-          > expected
-        diff -u expected ${nullExtraConfig.refsReport}
-        if grep -q 'skill:foo' ${nullExtraConfig.facts}/defined.facts; then
-          echo "skill:foo must not be defined" >&2
-          exit 1
-        fi
-        touch $out
-      '';
-
-  # extra.agents / extra.commands (Markdown files) are copied into prompts and count as defined.
-  placedExtraConfig = mkClaudeConfig {
-    src = ./mkclaude/null-extra-src;
-    platform = realProfile;
-    memory = null;
-    extra = {
-      skills = {
-        foo = ./mkclaude/slide-skill;
-        bar = ./mkclaude/slide-skill;
-      };
-      agents.ghost-agent = ./mkclaude/extra-agent.md;
-      commands.extra-command = ./mkclaude/extra-command.md;
-    };
-  };
-
-  mkClaudeConfigExtraPlacement = pkgs.runCommand "eunomia-mkclaudeconfig-extra-placement" { } ''
-    cmp ${./mkclaude/extra-agent.md} ${placedExtraConfig.prompts}/agents/ghost-agent.md
-    cmp ${./mkclaude/extra-command.md} ${placedExtraConfig.prompts}/commands/extra-command.md
-    grep -qxF "$(printf 'command\tcommand:extra-command\textra')" ${placedExtraConfig.facts}/defined.facts
-    # Everything that user-skill refers to is placed, so nothing is reported.
-    test ! -s ${placedExtraConfig.refsReport}
-    touch $out
-  '';
-
-  # An extra agent/command with the same name as one produced from src is a build failure.
-  mkClaudeConfigExtraCollision = expectBuildFailure "extra-collision" (mkClaudeConfig {
-    src = ./mkclaude/ok-src;
-    platform = realProfile;
-    extra.agents.worker = ./mkclaude/extra-agent.md;
-  }).prompts "extra agent 'worker' collides";
-
-  # memory = "user" (the default) points CLAUDE.md at memory/user.md, so a missing origin fails the build.
-  mkClaudeConfigMemoryMissing = expectBuildFailure "memory-missing" (mkClaudeConfig {
-    src = ./mkclaude/null-extra-src;
-    platform = realProfile;
-  }).prompts "memory/user.md was not produced";
-
-  # Only "user" or null are accepted: the project CLAUDE.md must never land in the user's CLAUDE.md.
-  mkClaudeConfigMemoryArg =
-    let
-      attempt =
-        memory:
-        builtins.tryEval (
-          builtins.seq (mkClaudeConfig {
-            src = ./mkclaude/ok-src;
-            platform = realProfile;
-            inherit memory;
-          }) true
-        );
-    in
-    assert !(attempt "project").success;
-    assert !(attempt "other").success;
-    assert (attempt "user").success;
-    assert (attempt null).success;
-    pkgs.runCommand "eunomia-mkclaudeconfig-memory-arg" { } "touch $out";
 
   # The ambiguous names are those that cannot be told from ordinary English words; each must be a
   # tool the profile knows (tools or removed), or listing it would be meaningless.
@@ -801,7 +700,6 @@ let
   unannotatedConfig = mkClaudeConfig {
     src = ./facts/unannotated/src;
     platform = realProfile;
-    memory = null;
   };
 
   mkClaudeConfigUnannotated =
@@ -817,8 +715,8 @@ let
           '未注釈の参照: skill:unannotated -> tool:WebFetch (skills/unannotated.xml)' \
           '未注釈の参照: skill:unannotated -> tool:Write (skills/unannotated.xml)' \
           '未注釈の参照: skill:unannotated -> tool:mcp__x__y (skills/unannotated.xml)' \
-          '要約: 参照切れ 0 件、削除済み 0 件、規範の衝突 0 件、未注釈の参照 9 件（合計 9 件）' \
-          '全文は nix log <drv> か、mkClaudeConfig の refsReport をビルドして見る' \
+          '要約: 参照切れ 0 件、削除済み 0 件、規範の衝突 0 件、未注釈の参照 9 件、設定の不整合 0 件（合計 9 件）' \
+          '全文は nix log <drv> か、programs.claude-code.eunomia.refsReport をビルドして見る' \
           > expected
         diff -u expected ${unannotatedConfig.refsReport}
         # The refs check fails on unannotated references.
@@ -835,7 +733,6 @@ let
   permissionArgsConfig = mkClaudeConfig {
     src = ./mkclaude/permission-args-src;
     platform = realProfile;
-    memory = null;
     permissionsAllow = [
       "Skill(execute)"
       "Skill(plan-workflow)"
@@ -851,8 +748,8 @@ let
       ''
         printf '%s\n' \
           '参照切れ: settings:permissions.allow -> skill:execute (settings, 種別: skill)' \
-          '要約: 参照切れ 1 件、削除済み 0 件、規範の衝突 0 件、未注釈の参照 0 件（合計 1 件）' \
-          '全文は nix log <drv> か、mkClaudeConfig の refsReport をビルドして見る' \
+          '要約: 参照切れ 1 件、削除済み 0 件、規範の衝突 0 件、未注釈の参照 0 件、設定の不整合 0 件（合計 1 件）' \
+          '全文は nix log <drv> か、programs.claude-code.eunomia.refsReport をビルドして見る' \
           > expected
         diff -u expected ${permissionArgsConfig.refsReport}
         touch $out
@@ -864,7 +761,6 @@ let
   unannotatedNamesConfig = mkClaudeConfig {
     src = ./facts/unannotated-names/src;
     platform = realProfile;
-    memory = null;
   };
 
   mkClaudeConfigUnannotatedNames =
@@ -885,8 +781,8 @@ let
           '未注釈の参照: skill:names -> skill:simplify (skills/names.xml)' \
           '未注釈の参照: skill:names -> skill:xfeedback (skills/names.xml)' \
           '未注釈の参照: skill:names -> skill:yyy (skills/names.xml)' \
-          '要約: 参照切れ 1 件、削除済み 0 件、規範の衝突 0 件、未注釈の参照 13 件（合計 14 件）' \
-          '全文は nix log <drv> か、mkClaudeConfig の refsReport をビルドして見る' \
+          '要約: 参照切れ 1 件、削除済み 0 件、規範の衝突 0 件、未注釈の参照 13 件、設定の不整合 0 件（合計 14 件）' \
+          '全文は nix log <drv> か、programs.claude-code.eunomia.refsReport をビルドして見る' \
           > expected
         diff -u expected ${unannotatedNamesConfig.refsReport}
         touch $out
@@ -942,13 +838,13 @@ let
     )
   );
 
-  # Evaluates a generated module together with the locked home-manager.
+  # Evaluates hm-module.nix with the locked home-manager; `cc` is merged into programs.claude-code.
   evalHm =
-    module:
-    inputs.home-manager.lib.homeManagerConfiguration {
+    cc:
+    (inputs.home-manager.lib.homeManagerConfiguration {
       inherit pkgs;
       modules = [
-        module
+        ../hm-module.nix
         {
           home = {
             username = "tester";
@@ -960,72 +856,156 @@ let
             package = null;
           };
         }
+        { programs.claude-code = cc; }
+      ];
+    }).config;
+
+  eunomiaOn = src: {
+    enable = true;
+    inherit src;
+    platform = "claude-code-2.1.317";
+  };
+
+  # okConfig's inputs, read from the home-manager configuration.
+  okHm = {
+    eunomia = eunomiaOn ./mkclaude/ok-src;
+    mcpServers.serena.command = "serena";
+    settings = {
+      permissions.allow = [
+        "Read"
+        "Bash(git status *)"
+        "mcp__plugin_hm_serena__find_symbol"
+        "mcp__plugin_hm_serena__*"
+      ];
+      hooks.PreToolUse = [
+        {
+          matcher = "Bash|Edit";
+          hooks = [ ];
+        }
       ];
     };
+    skills.slide-generating = ./mkclaude/slide-skill;
+  };
 
   homeManagerModule =
     let
-      hm = evalHm okConfig.homeManagerModule;
-      files = hm.config.home-files;
+      hm = evalHm okHm;
+      inherit (hm.programs.claude-code.eunomia) checks refsReport;
+      files = hm.home-files;
     in
-    pkgs.runCommand "eunomia-home-manager-module" { } ''
-      test -f ${files}/.claude/skills/helper/SKILL.md
-      test -f ${files}/.claude/skills/slide-generating/SKILL.md
-      test -f ${files}/.claude/agents/worker.md
-      test -d ${files}/.claude/commands
+    assert hm.home.checks == builtins.attrValues checks;
+    pkgs.runCommand "eunomia-home-manager-module" { nativeBuildInputs = [ pkgs.diffutils ]; } ''
+      diff -r ${checks.prompts}/skills/helper ${files}/.claude/skills/helper
+      cmp ${checks.prompts}/agents/worker.md ${files}/.claude/agents/worker.md
+      cmp ${./mkclaude/slide-skill/SKILL.md} ${files}/.claude/skills/slide-generating/SKILL.md
       # CLAUDE.md must hold the generated memory, not a store path string.
-      cmp ${files}/.claude/CLAUDE.md ${okConfig.prompts}/memory/user.md
-      # The placed content is the verified copy of prompts: byte for byte the same.
-      diff -r ${okConfig.prompts} ${okConfig.verifiedPrompts}
+      cmp ${checks.prompts}/memory/user.md ${files}/.claude/CLAUDE.md
+      test ! -s ${refsReport}
+      test -e ${checks.refs}
       touch $out
     '';
 
-  # The placement depends on the checks by default: the option values (what `nix eval` shows) point
-  # at verifiedPrompts, and evaluating them builds nothing. Building verifiedPrompts of a broken
-  # origin fails with the same report as the refs check (the build script is run directly, as in
-  # expectBuildFailure), so that the home-files that contain it cannot be built.
-  brokenHmValues = (evalHm brokenConfig.homeManagerModule).config.programs.claude-code;
+  # A broken origin puts a failing refs check into home.checks, which home-manager-generation
+  # depends on, so the generation cannot be built. Evaluating the option values builds nothing.
+  brokenHm = {
+    eunomia = eunomiaOn ./mkclaude/broken-src;
+    settings = {
+      permissions.allow = [
+        "Read"
+        "TaskOutput"
+      ];
+      hooks.PreToolUse = [
+        {
+          matcher = "TaskOutput|Bash";
+          hooks = [ ];
+        }
+      ];
+    };
+  };
 
   homeManagerEnforced =
-    assert brokenHmValues.skills == "${brokenConfig.verifiedPrompts}/skills";
-    assert brokenHmValues.agentsDir == "${brokenConfig.verifiedPrompts}/agents";
-    assert brokenHmValues.commandsDir == "${brokenConfig.verifiedPrompts}/commands";
-    pkgs.linkFarm "eunomia-home-manager-enforced" {
-      # Same heading and counts as the refs check prints.
-      summary = expectBuildFailure "verified-summary" brokenConfig.verifiedPrompts "要約: 参照切れ 3 件、削除済み 4 件、規範の衝突 1 件、未注釈の参照 0 件（合計 8 件）";
-      heading = expectBuildFailure "verified-heading" brokenConfig.verifiedPrompts "eunomia: reference/conflict check failed:";
-      finding = expectBuildFailure "verified-finding" brokenConfig.verifiedPrompts "  参照切れ: skill:plan-workflow -> skill:ghost (skills/plan-workflow.xml, 種別: skill)";
-      # The failing output ends with the two summary lines, like the refs check.
-      tail =
-        pkgs.runCommand "eunomia-home-manager-enforced-tail"
-          {
-            nativeBuildInputs = (brokenConfig.verifiedPrompts.nativeBuildInputs or [ ]) ++ [ pkgs.diffutils ];
-          }
-          ''
-            if out=$PWD/target bash -e ${pkgs.writeText "eunomia-verified-script" brokenConfig.verifiedPrompts.buildCommand} 2> err; then
-              echo "FAIL: expected verifiedPrompts to fail" >&2
-              exit 1
-            fi
-            tail -n 2 ${./mkclaude/expected-broken-lines.txt} > expected.summary
-            tail -n 2 err | sed 's/^  //' > actual.summary
-            diff -u expected.summary actual.summary
-            touch $out
-          '';
-    };
+    let
+      hm = evalHm brokenHm;
+      inherit (hm.programs.claude-code.eunomia.checks) refs;
+    in
+    assert builtins.elem refs hm.home.checks;
+    assert builtins.elem refs.outPath (lib.splitString " " hm.home.activationPackage.drvAttrs.passedChecks);
+    expectBuildFailure "hm-enforced" refs "  参照切れ: skill:plan-workflow -> skill:ghost (skills/plan-workflow.xml, 種別: skill)";
 
-  # enforceChecks = false places prompts as before, so a broken origin can still be placed.
-  brokenUnenforced = brokenConfigWith { enforceChecks = false; };
-
+  # enforceChecks = false drops the checks, so a broken origin can still be placed.
   homeManagerUnenforced =
     let
-      hm = evalHm brokenUnenforced.homeManagerModule;
-      files = hm.config.home-files;
+      hm = evalHm (lib.recursiveUpdate brokenHm { eunomia.enforceChecks = false; });
+      files = hm.home-files;
     in
-    assert hm.config.programs.claude-code.skills == "${brokenUnenforced.prompts}/skills";
+    assert hm.home.checks == [ ];
     pkgs.runCommand "eunomia-home-manager-unenforced" { } ''
       test -f ${files}/.claude/skills/plan-workflow/SKILL.md
       test -f ${files}/.claude/agents/bad.md
-      cmp ${files}/.claude/CLAUDE.md ${brokenUnenforced.prompts}/memory/user.md
+      cmp ${hm.programs.claude-code.eunomia.checks.prompts}/memory/user.md ${files}/.claude/CLAUDE.md
+      touch $out
+    '';
+
+  # Skills, agents and commands that other modules place count as defined. Without
+  # memory/user.xml in src, CLAUDE.md is left alone.
+  hmExtrasDefined =
+    let
+      hm = evalHm {
+        eunomia = eunomiaOn ./mkclaude/extras-src;
+        skills = {
+          foo = ./mkclaude/slide-skill;
+          bar = ./mkclaude/slide-skill;
+        };
+        agents.ghost-agent = ./mkclaude/extra-agent.md;
+        commands.extra-command = ./mkclaude/extra-command.md;
+      };
+      files = hm.home-files;
+    in
+    pkgs.runCommand "eunomia-hm-extras-defined" { } ''
+      # user-skill refers to skill:foo, skill:bar and agent:ghost-agent.
+      test ! -s ${hm.programs.claude-code.eunomia.refsReport}
+      cmp ${./mkclaude/extra-command.md} ${files}/.claude/commands/extra-command.md
+      test ! -e ${files}/.claude/CLAUDE.md
+      touch $out
+    '';
+
+  # MCP tools are defined per server of mcpServers (a disabled server defines none), and a src name
+  # that another module also defines is reported by the refs check.
+  hmFindings =
+    let
+      hm = evalHm (
+        lib.recursiveUpdate okHm {
+          mcpServers = {
+            extra.command = "extra";
+            off = {
+              command = "off";
+              disabled = true;
+            };
+          };
+          settings.permissions.allow = [
+            "mcp__plugin_hm_extra__any_tool"
+            "mcp__plugin_hm_off__t"
+            "mcp__plugin_hm_ghost__t"
+          ];
+          skills.helper = "inline";
+        }
+      );
+      inherit (hm.programs.claude-code.eunomia) refsReport;
+    in
+    pkgs.runCommand "eunomia-hm-findings" { nativeBuildInputs = [ pkgs.diffutils ]; } ''
+      printf '%s\n' \
+        '参照切れ: settings:permissions.allow -> tool:mcp__plugin_hm_ghost__t (settings, 種別: tool)' \
+        '参照切れ: settings:permissions.allow -> tool:mcp__plugin_hm_off__t (settings, 種別: tool)' \
+        '設定の不整合: skills.helper は src と別のモジュールの両方で定義されている' \
+        | LC_ALL=C sort > expected.body
+      head -n -2 ${refsReport} > actual.body
+      diff -u expected.body actual.body
+      printf '%s\n' \
+        '要約: 参照切れ 2 件、削除済み 0 件、規範の衝突 0 件、未注釈の参照 0 件、設定の不整合 1 件（合計 3 件）' \
+        '全文は nix log <drv> か、programs.claude-code.eunomia.refsReport をビルドして見る' \
+        > expected.summary
+      tail -n 2 ${refsReport} > actual.summary
+      diff -u expected.summary actual.summary
       touch $out
     '';
 in
@@ -1052,11 +1032,6 @@ in
     mkClaudeConfigBrokenCheckTail
     mkClaudeConfigBuiltinSkill
     mkClaudeConfigCommandsAreSkills
-    mkClaudeConfigNullExtra
-    mkClaudeConfigExtraPlacement
-    mkClaudeConfigExtraCollision
-    mkClaudeConfigMemoryMissing
-    mkClaudeConfigMemoryArg
     realProfileAmbiguous
     mkClaudeConfigUnannotated
     mkClaudeConfigUnannotatedNames
@@ -1066,5 +1041,11 @@ in
   rules = pkgs.linkFarm "eunomia-rules" perCase;
 }
 // lib.optionalAttrs (inputs != null) {
-  inherit homeManagerModule homeManagerEnforced homeManagerUnenforced;
+  inherit
+    homeManagerModule
+    homeManagerEnforced
+    homeManagerUnenforced
+    hmExtrasDefined
+    hmFindings
+    ;
 }

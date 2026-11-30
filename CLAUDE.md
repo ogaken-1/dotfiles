@@ -69,12 +69,14 @@ programs/claude-code/
 │   ├── agents/<name>.xml     # -> ~/.claude/agents/<name>.md
 │   ├── commands/<name>.xml   # -> ~/.claude/commands/<name>.md
 │   └── memory/user.xml       # -> ~/.claude/CLAUDE.md
-├── eunomia.nix               # mkClaudeConfig: platform profile, MCP tools, extra front-matter (hooks)
+├── default.nix               # imports pkgs/eunomia/hm-module.nix; sets programs.claude-code.eunomia (src, platform)
 ├── settings.nix              # settings.json (permissions, hooks)
 ├── mcp-servers.nix           # MCP servers (serena, context7, playwright)
 ├── hooks/                    # hook scripts
-└── skills/slide-generating/  # external skill, deployed as-is via `extra`
+└── skills/slide-generating/  # external skill, placed as-is via programs.claude-code.skills
 ```
+
+eunomia is a home-manager module: it reads permissions, hooks, MCP servers, and the skills/agents/commands other modules place from `programs.claude-code` itself, so each value is written once. MCP tool names are known only at run time, so a reference `mcp__plugin_hm_<server>__<tool>` is checked only for its server: the server must be declared in `programs.claude-code.mcpServers`.
 
 - The name and kind of each entity come from its path; do not write `key` or `cc:name`.
 - Never edit `~/.claude/` directly; it is a build output.

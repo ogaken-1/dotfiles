@@ -11,7 +11,7 @@ let
 
   row = cols: lib.concatStringsSep "\t" cols;
 
-  # Plural attribute names of `extraDefined` / `extra` -> entity kind.
+  # Plural attribute names of `extraDefined` -> entity kind.
   extraKinds = {
     skills = "skill";
     agents = "agent";
@@ -66,22 +66,19 @@ let
     |> lib.concatMap (entry: lib.splitString "|" (entry.matcher or ""))
     |> map lib.strings.trim;
 
-  mcpToolNames =
+  # The full tool name with an empty tool part, e.g. "mcp__plugin_hm_serena__".
+  mcpServerPrefixes =
     naming: mcp:
     mcp
     |> lib.mapAttrsToList (
       server: decl:
-      map (
-        tool:
-        if decl.plugin or null != null then
-          naming.plugin decl.plugin server tool
-        else if decl.connector or false then
-          naming.connector server tool
-        else
-          naming.direct server tool
-      ) decl.tools
-    )
-    |> lib.concatLists;
+      if decl.plugin or null != null then
+        naming.plugin decl.plugin server ""
+      else if decl.connector or false then
+        naming.connector server ""
+      else
+        naming.direct server ""
+    );
 
   linesOf = lines: lib.concatMapStrings (l: l + "\n") (lib.unique (lib.sort (a: b: a < b) lines));
 in
@@ -99,11 +96,12 @@ in
     }:
     let
       label = platformLabel platform;
-      tools = platform.tools ++ mcpToolNames platform.mcpNaming mcp;
       agentNames = (builtins.attrNames platform.agents) ++ [ "main" ];
 
       defined =
-        (map (n: row [ "tool" "tool:${n}" label ]) tools)
+        (map (n: row [ "tool" "tool:${n}" label ]) platform.tools)
+        # checks.dl turns these into the tools referenced under each prefix.
+        ++ (map (p: row [ "mcp-server" "mcp-server:${p}" label ]) (mcpServerPrefixes platform.mcpNaming mcp))
         ++ (map (n: row [ "agent" "agent:${n}" label ]) agentNames)
         ++ (map (n: row [ "skill" "skill:${n}" label ]) (platform.builtinSkills or [ ]))
         # Platform flag, read by checks.dl (kind "flag"): custom commands also count as skills.
