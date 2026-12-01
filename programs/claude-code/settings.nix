@@ -1,4 +1,8 @@
-{ pkgs, ... }:
+{
+  pkgs,
+  config,
+  lib,
+}:
 let
   # Hook to deny a specific command pattern and suggest an alternative.
   # Set onlyAtStart = true to match only when the command appears at the start of
@@ -16,8 +20,12 @@ let
       type = "command";
       command = ''COMMAND=$(jq -r '.tool_input.command') && if echo "$COMMAND" | grep -qE '${anchor}\s*${pattern}\b'; then echo '${message}' >&2; exit 2; fi'';
     };
+  notifySubscribers =
+    config.programs.claude-code.statusLineSubscribers
+    |> lib.concatMapStringsSep "\n" (cmd: "printf '%s' \"$INPUT\" | ${cmd} >/dev/null 2>&1 &");
   statusline-script = pkgs.writeShellScript "claude-statusline" ''
     INPUT=$(cat)
+    ${notifySubscribers}
     SESSION_ID=$(echo "$INPUT" | jq -r '.session_id')
     REMAINING=$(echo "$INPUT" | jq -r '.context_window.remaining_percentage // 100')
     echo "$REMAINING" > "/tmp/claude-context-$SESSION_ID"

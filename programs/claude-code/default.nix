@@ -23,8 +23,13 @@ let
 in
 {
   imports = [ ../../pkgs/eunomia/hm-module.nix ];
+  options.programs.claude-code.statusLineSubscribers = lib.mkOption {
+    type = lib.types.listOf lib.types.str;
+    default = [ ];
+    description = "Commands that receive each statusLine JSON on stdin. They run in the background, and their output is discarded.";
+  };
   config = lib.mkMerge [
-    (import ./settings.nix { inherit pkgs; })
+    (import ./settings.nix { inherit pkgs config lib; })
     (import ./mcp-servers.nix { inherit pkgs config; })
     {
       nixpkgs.config.allowUnfree = true;

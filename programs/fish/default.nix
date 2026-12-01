@@ -1,4 +1,9 @@
-{ pkgs, config, ... }:
+{
+  pkgs,
+  config,
+  lib,
+  ...
+}:
 {
   home.file = {
     "${config.xdg.configHome}/fish/functions/" = {
@@ -43,7 +48,7 @@
     functions = {
       herdr_attach = {
         body = ''
-          ${pkgs.herdr}/bin/herdr
+          ${lib.getExe config.programs.herdr.package}
           commandline -f repaint
         '';
       };
