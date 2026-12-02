@@ -59,7 +59,7 @@ in
       programs.claude-code.eunomia = {
         enable = true;
         src = ./src;
-        platform = "claude-code-2.1.317";
+        platform = "claude-code-2.1.332";
         pluginSkills.pstack = pstackModelInvocable;
       };
       programs.claude-code.skills = {

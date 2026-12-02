@@ -1,6 +1,6 @@
 {
-  claudeCode = "2.1.317";
-  probedAt = "2026-11-12";
+  claudeCode = "2.1.332";
+  probedAt = "2026-12-02";
 
   tools = [
     "Agent"
@@ -31,11 +31,14 @@
     "ListMcpResourcesTool"
     "Monitor"
     "NotebookEdit"
+    "McpTaskCheck"
+    "PublishPlugin"
     "PushNotification"
     "ReadMcpResourceDirTool"
     "ReadMcpResourceTool"
     "RemoteTrigger"
     "SendMessage"
+    "ShareOnboardingGuide"
     "SendToProject"
     "SendToProjectContext"
     "TaskStop"
@@ -59,7 +62,7 @@
     "advisor"
   ];
 
-  # Built-in skills (confirmed in the main session on 2026-11-12).
+  # Built-in skills (confirmed in the main session on 2026-12-02).
   builtinSkills = [
     "code-review"
     "simplify"
@@ -70,6 +73,9 @@
     "update-config"
     "keybindings-help"
     "init"
+    "ship-local"
+    "steward"
+    "claude-approvals"
     "security-review"
     "run"
     "plugin-authoring"
@@ -125,6 +131,10 @@
       Plan = inherits;
       claude-code-guide = inherits;
       claude = inherits;
+      web-fetch = {
+        userMemory = false;
+        projectMemory = false;
+      };
     };
 
   customAgents = {

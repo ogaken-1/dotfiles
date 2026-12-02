@@ -45,7 +45,7 @@ Nix 側は home-manager のモジュール（flake の出力には出してい�
     eunomia = {
       enable = true;
       src = ./src; # memory/user.xml があれば CLAUDE.md になる
-      platform = "claude-code-2.1.317";
+      platform = "claude-code-2.1.332";
     };
   };
 }
@@ -244,7 +244,7 @@ mention(Src, Name, File)          # 原本。印なしで書かれたツール�
 1. `mcp__[A-Za-z0-9_-]+` に一致するものすべて。
 2. プロファイルの `tools` と `removed` のキーで、前後が ASCII の英数字・`_` でないもの（`GlobalConfig` や `Glob_x` の `Glob` は拾わない）。
 
-普通の英単語と区別できない名前（プロファイルの `ambiguousToolNames`。2.1.317: `Read` `Edit` `Write` `Bash` `Agent` `Skill` `Monitor` `Workflow` `Artifact` `advisor`）は、次の場合だけ検出する。
+普通の英単語と区別できない名前（プロファイルの `ambiguousToolNames`。2.1.332: `Read` `Edit` `Write` `Bash` `Agent` `Skill` `Monitor` `Workflow` `Artifact` `advisor`）は、次の場合だけ検出する。
 - テキストでバッククォートに囲まれている（`` `Read` ``）。
 - 属性値を `/` `,` 空白で区切った部分のどれかが、その名前と完全に一致する（`name="Write/Edit"`、`name="Bash"`）。
 
@@ -308,16 +308,16 @@ Claude Code の仕様に依存する事実を 1 版 1 ファイル（`platforms/
 | `claudeCode` / `probedAt` | 版と調べた日 |
 | `tools` | 定義済みツール名 |
 | `ambiguousToolNames` | 普通の英単語と区別できないツール名のリスト（省略可）。未注釈の参照の検査で、バッククォート付きのテキストか属性値の部分の完全一致のときだけ検出する（§未注釈の参照）。`tools` か `removed` に含まれる名前だけを書く |
-| `removed` | 削除済みツール。値は後継ツール名、`null` は後継なし。2.1.317 は `TodoWrite` `TaskOutput`（後継なし）、`Glob` `Grep`（後継 `Bash`。検索は Bash の find / grep で行う）、`Task`（後継 `Agent`） |
-| `builtinSkills` | 組み込みスキル名のリスト（省略可）。`defined("skill", "skill:<n>", <ラベル>)` になる。2.1.317 は 2026-11-12 にメインセッションで確認した 17 個（`code-review` `simplify` など） |
+| `removed` | 削除済みツール。値は後継ツール名、`null` は後継なし。2.1.332 は `TodoWrite` `TaskOutput`（後継なし）、`Glob` `Grep`（後継 `Bash`。検索は Bash の find / grep で行う）、`Task`（後継 `Agent`） |
+| `builtinSkills` | 組み込みスキル名のリスト（省略可）。`defined("skill", "skill:<n>", <ラベル>)` になる。2.1.332 は 2026-12-02 にメインセッションで確認した 20 個（`code-review` `simplify` など） |
 | `commandsAreSkills` | `true`（省略時は false）のとき、カスタムコマンド `command:<n>` を `skill:<n>` としても定義済みにする（Skill ツールからコマンドを呼べるため）。プロファイルは `defined("flag", "commandsAreSkills", <ラベル>)` を出し、`checks.dl` が `command:` を `skill:` に読み替えて導出する |
-| `requires` | `{ act; pre; }` のリスト。`act` は `pre` を前提にする（2.1.317: `ExitPlanMode` → `EnterPlanMode`） |
+| `requires` | `{ act; pre; }` のリスト。`act` は `pre` を前提にする（2.1.332: `ExitPlanMode` → `EnterPlanMode`） |
 | `mcpNaming` | `direct` / `plugin` / `connector` の完全名の組み立て関数。ツール部分を空にして呼び、サーバの接頭辞（`mcp__plugin_hm_serena__` など）を作る |
 | `agents` | 組み込みエージェントごとの `userMemory` / `projectMemory`（CLAUDE.md を継承するか）。`Plan` `claude-code-guide` `claude` は未測定で、継承ありとして記録する（衝突の見逃しより誤検出を選ぶ） |
 | `customAgents` | カスタムエージェント（src の `cc:agent`）に当てる同じ組 |
 
 - 生成される事実: `defined`（tools、mcp のサーバごとの接頭辞（Kind `mcp-server`）、agents のキーと `agent:main`、`builtinSkills`、`commandsAreSkills` のフラグ）、`requires`、`removed`、`scope_parent`（`scope:session` は常に両 memory の子。各エージェントは継承フラグに従う）。組み込みエージェント名は大文字小文字を区別する（`Explore`、`Plan`）。
-- 2.1.317 の実測では general-purpose と statusline-setup は継承あり、`Explore` は継承なし。継承はバージョンで変わるため、原本ではなくプロファイルに持たせる。
+- 2.1.317 の実測では general-purpose と statusline-setup は継承あり、`Explore` は継承なし。`web-fetch` は公式 docs（sub-agents）の記述に基づき継承なしとする（未測定）。継承はバージョンで変わるため、原本ではなくプロファイルに持たせる。
 
 運用: Claude Code を更新したら新版のプロファイルを複製して作り、`platform` を差し替えて `nix flake check` を実行する。削除されたツールは `removed_ref`、継承の変化は `conflict` の増減として列挙される。原本を直すか、`cc:override` で意図を明示する。
 
@@ -329,7 +329,7 @@ Claude Code の仕様に依存する事実を 1 版 1 ファイル（`platforms/
 |---|---|
 | `enable` | eunomia を有効にする |
 | `src` | 必須。原本 XML のディレクトリ。`memory/user.xml` があれば、生成した `memory/user.md` を `<configDir>/CLAUDE.md` に置く。無ければ CLAUDE.md を触らない。project 用の memory（`memory/project.xml`）は生成するが配置しない |
-| `platform` | 必須。プロファイル名（`platforms/` のファイル名。`"claude-code-2.1.317"` など）。知らない名前は評価時に有効な名前の一覧つきでエラー |
+| `platform` | 必須。プロファイル名（`platforms/` のファイル名。`"claude-code-2.1.332"` など）。知らない名前は評価時に有効な名前の一覧つきでエラー |
 | `pluginSkills` | 既定 `{ }`。型は `attrsOf (listOf str)`。プラグイン名 → そのプラグインのスキルのうち、原本と設定から参照してよいもの（`{ pstack = [ "poteto-mode" ]; }`）。各要素は skill `<plugin>:<skill>`（`skill:pstack:poteto-mode`）として定義済みになる。プラグインの中身は読まないので、実在するかは検査しない。`disable-model-invocation: true` のスキルはモデルから呼べないので、呼べるもの（パッチしたものなど）だけを書く想定 |
 | `pluginAgents` | 既定 `{ }`。`pluginSkills` のエージェント版（`{ pstack = [ "poteto-agent" ]; }` で agent `pstack:poteto-agent` が定義済みになる） |
 | `enforceChecks` | 既定 `true`。§配置と検査 |

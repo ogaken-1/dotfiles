@@ -356,7 +356,7 @@ let
   profile =
     let
       inherit (import ../lib/profile.nix { inherit pkgs; }) profileFacts appendCustomAgentScopes;
-      realPlatform = (import ../lib { inherit pkgs; }).platforms."claude-code-2.1.317";
+      realPlatform = (import ../lib { inherit pkgs; }).platforms."claude-code-2.1.332";
       small = {
         claudeCode = "9.9.9";
         tools = [
@@ -514,7 +514,7 @@ let
 
   inherit (import ../lib { inherit pkgs; }) mkClaudeConfig platforms;
 
-  realProfile = platforms."claude-code-2.1.317";
+  realProfile = platforms."claude-code-2.1.332";
 
   realProfileToolNames = realProfile.tools ++ builtins.attrNames realProfile.removed;
 
@@ -638,7 +638,7 @@ let
 
   mkClaudeConfigBuiltinSkill = pkgs.runCommand "eunomia-mkclaudeconfig-builtin-skill" { } ''
     test ! -s ${builtinSkillConfig.refsReport}
-    grep -qxF "$(printf 'skill\tskill:code-review\tclaude-code-2.1.317')" ${builtinSkillConfig.facts}/defined.facts
+    grep -qxF "$(printf 'skill\tskill:code-review\tclaude-code-2.1.332')" ${builtinSkillConfig.facts}/defined.facts
     touch $out
   '';
 
@@ -847,7 +847,7 @@ let
   eunomiaOn = src: {
     enable = true;
     inherit src;
-    platform = "claude-code-2.1.317";
+    platform = "claude-code-2.1.332";
   };
 
   okHm = {
