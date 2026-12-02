@@ -17,7 +17,6 @@
 
   <xsl:param name="name" select="''"/>
 
-  <!-- Replace every occurrence of $from in $text with $to. -->
   <xsl:template name="replace-all">
     <xsl:param name="text"/>
     <xsl:param name="from"/>
@@ -36,7 +35,6 @@
     </xsl:choose>
   </xsl:template>
 
-  <!-- Double-quoted YAML scalar; only backslash and double quote are escaped. -->
   <xsl:template name="quote">
     <xsl:param name="text"/>
     <xsl:variable name="backslashed">
@@ -56,7 +54,6 @@
     <xsl:value-of select="concat('&quot;', $escaped, '&quot;')"/>
   </xsl:template>
 
-  <!-- Flow sequence of names with the kind prefix of @ref removed. -->
   <xsl:template name="flow-items">
     <xsl:text>[</xsl:text>
     <xsl:for-each select="cc:item">

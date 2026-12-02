@@ -1,3 +1,5 @@
+;; -*- lexical-binding: t; -*-
+
 (eval-when-compile
   (require 'leaf))
 
@@ -14,14 +16,10 @@
   (menu-bar-mode . nil)
   (scroll-bar-mode . nil)
   (indent-tabs-mode . nil)
-  ;; 起動時にframeがresizeされるのが抑制されてちょっと動きがスッキリする
   (frame-inhibit-implied-resize . t)
   (inhibit-startup-screen . t)
   :config
-  ;; Use nf patched cascadia code if avalilable.
-  (let '(font "CaskaydiaCove NFM")
-    (if (fontp font)
-        (set-frame-font font))))
+  (add-to-list 'default-frame-alist '(font . "CaskaydiaCove NFM")))
 
 (leaf tab-bar
   :doc "frame-local tabs with named persistent window configurations."

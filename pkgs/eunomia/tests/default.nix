@@ -1,6 +1,3 @@
-# Regression tests for checks.dl.
-# Each directory under ./fixtures is one case: its *.facts are fed to Souffle and
-# the resulting CSVs are compared with ./expected/<case>/*.csv (order-insensitive).
 { pkgs, inputs ? null }:
 let
   inherit (pkgs) lib;
@@ -25,7 +22,6 @@ let
         ];
       }
       ''
-        # A fixture may leave out the facts files that are empty for the case.
         cp -r ${./fixtures + "/${name}"} in
         chmod -R u+w in
         for rel in ${lib.escapeShellArgs relations}; do
@@ -41,9 +37,7 @@ let
             status=1
             continue
           fi
-          # Sort both sides so that row order does not matter; empty files sort to empty.
           sort "out/$rel.csv" > "actual.$rel"
-          # Likewise, an expected file that is absent means "no rows".
           if [ -f ${./expected + "/${name}"}/"$rel.csv" ]; then
             sort ${./expected + "/${name}"}/"$rel.csv" > "expected.$rel"
           else
@@ -60,8 +54,6 @@ let
 
   perCase = lib.genAttrs cases mkCase;
 
-  # Schema tests: every schema/valid/*.xml must validate against cc.xsd and
-  # every schema/invalid/*.xml must be rejected.
   schema =
     pkgs.runCommand "eunomia-schema"
       {
@@ -86,7 +78,6 @@ let
         touch $out
       '';
 
-  # ===== Fact extraction (to-facts.xsl / lib/facts.nix) =====
   inherit (import ../lib/facts.nix { inherit pkgs; }) extractFacts;
 
   relations = import ../lib/relations.nix;
@@ -96,8 +87,6 @@ let
   mkFactsCase =
     name:
     let
-      # A case may carry a hand-written profile (`profile/defined.facts` ...), as the platform
-      # profile does in production: built-in skills / agents and the commandsAreSkills flag.
       profileDir = ./facts + "/${name}/profile";
       extracted = extractFacts (
         {
@@ -116,7 +105,6 @@ let
           status=1
           continue
         fi
-        # Sort both sides so that row order does not matter.
         sort "${extracted}/$rel.facts" > "actual.$rel"
         sort ${./facts + "/${name}/expected"}/"$rel.facts" > "expected.$rel"
         if ! diff -u "expected.$rel" "actual.$rel"; then
@@ -130,10 +118,6 @@ let
 
   facts = pkgs.linkFarm "eunomia-facts-tests" (lib.genAttrs factCases mkFactsCase);
 
-  # xsl-*.xml pass the XSD but must be rejected by to-facts.xsl (with the file name in the
-  # message); schema-*.xml must be rejected by the XSD. The kind and name that the path would give
-  # (skills/s.xml) are passed as parameters. Key / name / level mismatches are rejected earlier, by
-  # validateOrigins (see originErrors).
   factsErrors =
     pkgs.runCommand "eunomia-facts-errors"
       {
@@ -170,7 +154,6 @@ let
         touch $out
       '';
 
-  # Origin XML plus hand-written profile facts, merged and run through checks.dl.
   e2e =
     let
       merged = extractFacts {
@@ -204,8 +187,6 @@ let
         touch $out
       '';
 
-  # ===== Prompt generation (to-prompt.xsl / to-frontmatter.xsl / lib/prompts.nix) =====
-  # Rendered output must match ./prompts/expected byte for byte (diff -r also catches missing or extra files).
   prompts =
     let
       inherit (import ../lib/prompts.nix { inherit pkgs; }) renderPrompts;
@@ -232,8 +213,6 @@ let
       touch $out
     '';
 
-  # Every origin under tests/ that renders must render the same body and front-matter after
-  # `xmllint --format`. Most fixtures are not formatted, so they exercise the layouts it rewrites.
   promptsFormatInvariant =
     pkgs.runCommand "eunomia-prompts-format-invariant"
       {
@@ -313,7 +292,6 @@ let
       touch $out
     '';
 
-  # An extraFrontMatter key that the origin already defines would put the key into the YAML twice.
   promptsDuplicateKey =
     let
       inherit (import ../lib/prompts.nix { inherit pkgs; }) renderPrompts;
@@ -325,8 +303,6 @@ let
       })
       "agent:sample-agent: key 'tools' is defined by both the origin and extraFrontMatter";
 
-  # toYaml output read back by a YAML parser must equal the original value (control characters,
-  # null, empty containers included).
   yamlRoundTrip =
     let
       inherit (import ../lib/yaml.nix) toYaml;
@@ -377,7 +353,6 @@ let
         touch $out
       '';
 
-  # ===== Platform profile -> facts (lib/profile.nix) =====
   profile =
     let
       inherit (import ../lib/profile.nix { inherit pkgs; }) profileFacts appendCustomAgentScopes;
@@ -416,7 +391,10 @@ let
             userMemory = true;
             projectMemory = false;
           };
-          Plan = null;
+          Plan = {
+            userMemory = true;
+            projectMemory = true;
+          };
         };
         customAgents = {
           userMemory = true;
@@ -434,21 +412,20 @@ let
           "Read"
           "Bash(git status *)"
           "mcp__plugin_hm_serena__find_symbol"
-          "mcp__plugin_hm_context7__*" # wildcard: not checked
-          "mcp__plugin_hm_serena" # server-level: not checked
+          "mcp__plugin_hm_context7__*"
+          "mcp__plugin_hm_serena"
           "TaskOutput"
           "WebFetch(domain:example.com)"
-          # The argument of Skill(...) / Agent(...) is a skill / agent reference.
           "Skill(execute)"
           "Skill(plan-workflow)"
-          "Skill( spaced )" # spaces: not checked
+          "Skill( spaced )"
           "Agent(Explore)"
-          "Skill(foo:*)" # wildcard / colon: argument not checked
+          "Skill(foo:*)"
           "Skill(foo *)"
           "Skill(*)"
           "Skill"
           "Agent(a b)"
-          "Bash(Skill(x))" # not a Skill rule
+          "Bash(Skill(x))"
         ];
         hooks = {
           PreToolUse = [
@@ -457,18 +434,16 @@ let
               hooks = [ ];
             }
             {
-              matcher = "Edit.*"; # regex: not checked
+              matcher = "Edit.*";
               hooks = [ ];
             }
             { matcher = ""; }
           ];
           PostToolUse = [ { hooks = [ ]; } ];
-          SessionStart = [ { matcher = "startup"; } ]; # not a tool matcher
+          SessionStart = [ { matcher = "startup"; } ];
         };
         extraDefined.skills = [ "slide-generating" ];
       };
-      # Custom agents' scopes go through the production path (appendCustomAgentScopes): an agent
-      # from the origin (a `defined` row whose file column is not the platform label) is added.
       withWorker = pkgs.runCommand "eunomia-profile-with-worker" { } ''
         mkdir $out
         cp ${actual}/*.facts $out/
@@ -479,7 +454,6 @@ let
         platform = small;
         facts = withWorker;
       };
-      # commandsAreSkills = false (or absent) emits no flag row.
       flagOff = profileFacts { platform = small // { commandsAreSkills = false; }; };
     in
     pkgs.runCommand "eunomia-profile" { nativeBuildInputs = [ pkgs.diffutils ]; } ''
@@ -496,14 +470,12 @@ let
           status=1
         fi
       done
-      # Everything but scope_parent is unchanged by the custom-agent step.
       for rel in ${lib.escapeShellArgs (lib.remove "scope_parent" relations)}; do
         if ! diff -u <(sort ${withWorker}/"$rel.facts") <(sort ${final}/"$rel.facts"); then
           echo "profile: custom-agent step changed $rel.facts" >&2
           status=1
         fi
       done
-      # The profile's scope_parent plus the custom agent (userMemory only in `small`).
       { cat ${./profile/expected}/scope_parent.facts; printf 'scope:agent:worker\tscope:memory:user\n'; } | sort > expected.scope_parent
       if ! diff -u expected.scope_parent <(sort ${final}/scope_parent.facts); then
         echo "profile: custom agent scope_parent rows differ (see diff above)" >&2
@@ -529,7 +501,6 @@ let
   };
 
   spaces = pkgs.runCommand "eunomia-spaces" { } ''
-    # checks.schema / checks.prompts are the shared validation and the generated prompts.
     test -e ${spacesConfig.checks.schema}
     test -e ${spacesConfig.checks.prompts}
     test -f ${spacesConfig.prompts}/skills/spaced/SKILL.md
@@ -541,12 +512,10 @@ let
     touch $out
   '';
 
-  # ===== mkClaudeConfig (lib/default.nix) =====
   inherit (import ../lib { inherit pkgs; }) mkClaudeConfig platforms;
 
   realProfile = platforms."claude-code-2.1.317";
 
-  # Every name that a tool mention is looked up by: defined tools and removed ones.
   realProfileToolNames = realProfile.tools ++ builtins.attrNames realProfile.removed;
 
   okConfig = mkClaudeConfig {
@@ -576,7 +545,6 @@ let
         test -f ${okConfig.prompts}/agents/worker.md
         test -f ${okConfig.prompts}/memory/user.md
         grep -qxF "$(printf 'skill\tskill:slide-generating\textra')" ${okConfig.facts}/defined.facts
-        # Custom agents inherit the memory scopes (generated from the defined rows, no IFD).
         grep -qxF "$(printf 'scope:agent:worker\tscope:memory:user')" ${okConfig.facts}/scope_parent.facts
         touch $out
       '';
@@ -605,7 +573,6 @@ let
 
   brokenConfig = brokenConfigWith { };
 
-  # A build failure cannot be an expectation, so the report that the refs check prints is compared.
   mkClaudeConfigBroken =
     pkgs.runCommand "eunomia-mkclaudeconfig-broken" { nativeBuildInputs = [ pkgs.diffutils ]; }
       ''
@@ -664,7 +631,6 @@ let
     touch $out
   '';
 
-  # A reference to a built-in skill (declared in the platform profile) is not dangling.
   builtinSkillConfig = mkClaudeConfig {
     src = ./mkclaude/builtin-src;
     platform = realProfile;
@@ -676,7 +642,6 @@ let
     touch $out
   '';
 
-  # Successors recorded in the real profile: search moved to Bash (find / grep); the others have none.
   realProfileRemoved =
     let
       actual = (import ../lib/profile.nix { inherit pkgs; }).profileFacts { platform = realProfile; };
@@ -694,7 +659,6 @@ let
       touch $out
     '';
 
-  # With commandsAreSkills, a custom command is also a skill (skill:<n>); without it, it is not.
   commandSkillConfig =
     platform:
     mkClaudeConfig {
@@ -715,8 +679,6 @@ let
         touch $out
       '';
 
-  # The ambiguous names are those that cannot be told from ordinary English words; each must be a
-  # tool the profile knows (tools or removed), or listing it would be meaningless.
   realProfileAmbiguous =
     pkgs.runCommand "eunomia-real-profile-ambiguous" { nativeBuildInputs = [ pkgs.diffutils ]; }
       ''
@@ -730,8 +692,6 @@ let
         touch $out
       '';
 
-  # Unannotated references end to end: the report lists them (only them, sorted) and the summary
-  # counts them. The origin is the one of the facts case; its cc:useTool is an annotated reference.
   unannotatedConfig = mkClaudeConfig {
     src = ./facts/unannotated/src;
     platform = realProfile;
@@ -754,7 +714,6 @@ let
           '全文は nix log <drv> か、programs.claude-code.eunomia.refsReport をビルドして見る' \
           > expected
         diff -u expected ${unannotatedConfig.refsReport}
-        # The refs check fails on unannotated references.
         if out=$PWD/target bash -e ${pkgs.writeText "eunomia-unannotated-refs-script" unannotatedConfig.checks.refs.buildCommand} 2> err; then
           echo "FAIL: expected the refs check to fail" >&2
           exit 1
@@ -762,9 +721,6 @@ let
         touch $out
       '';
 
-  # The argument of Skill(...) / Agent(...) in permissions.allow is a reference to a skill / agent:
-  # an undefined skill is dangling, a defined skill and a built-in agent are not, and an argument
-  # with a wildcard is not checked (a plugin prefix is part of the name).
   permissionArgsConfig = mkClaudeConfig {
     src = ./mkclaude/permission-args-src;
     platform = realProfile;
@@ -775,7 +731,6 @@ let
       "Skill(bar *)"
       "Agent(Explore)"
       "Agent"
-      # A plugin prefix is part of the name: checked like any other name.
       "Skill(pstack:ghost)"
       "Agent(pstack:*)"
     ];
@@ -794,9 +749,6 @@ let
         touch $out
       '';
 
-  # Skill / agent / command names in prose end to end, with the real profile: built-in agents and
-  # skills are known names, and commandsAreSkills lets /code-review count. The origin is the one
-  # of the facts case; its annotated references are checked (skill:feedback does not exist).
   unannotatedNamesConfig = mkClaudeConfig {
     src = ./facts/unannotated-names/src;
     platform = realProfile;
@@ -827,9 +779,6 @@ let
         touch $out
       '';
 
-  # Kind and name come from the path (<kinddir>/<name>.xml): an origin that leaves out the root
-  # `key`, `cc:name` and the memory `level` gives the same facts and prompts as one that writes
-  # them out.
   deriveFromPath =
     let
       inherit (import ../lib/prompts.nix { inherit pkgs; }) renderPrompts;
@@ -846,7 +795,6 @@ let
     pkgs.runCommand "eunomia-derive-from-path" { nativeBuildInputs = [ pkgs.diffutils ]; } ''
       diff -r ${factsOf explicit} ${factsOf omitted}
       diff -r ${renderPrompts { src = explicit; }} ${renderPrompts { src = omitted; }}
-      # The derived values are really used: facts key, front-matter name, output path, default scope.
       grep -qxF "$(printf 'skill\tskill:greet\tskills/greet.xml')" ${factsOf omitted}/defined.facts
       grep -qxF "$(printf 'scope\tscope:memory:project\tmemory/project.xml')" ${factsOf omitted}/defined.facts
       grep -qxF "$(printf 'memory:project#no-edit\tF\tagent:*\tcc:invoke\ttool:Edit\tscope:memory:project')" ${factsOf omitted}/norm.facts
@@ -855,8 +803,6 @@ let
       touch $out
     '';
 
-  # Origins that break the path convention or disagree with the path are rejected by
-  # validateOrigins (checks.schema), naming the file and what differs.
   originErrorCases = {
     key-mismatch = "skills/foo.xml: key 'skill:bar' does not match 'skill:foo' derived from the path";
     name-mismatch = "skills/foo.xml: cc:name 'bar' does not match the file name 'foo'";
@@ -877,7 +823,6 @@ let
     )
   );
 
-  # Evaluates hm-module.nix with the locked home-manager; `cc` is merged into programs.claude-code.
   evalHm =
     cc:
     (inputs.home-manager.lib.homeManagerConfiguration {
@@ -905,7 +850,6 @@ let
     platform = "claude-code-2.1.317";
   };
 
-  # okConfig's inputs, read from the home-manager configuration.
   okHm = {
     eunomia = eunomiaOn ./mkclaude/ok-src;
     mcpServers.serena.command = "serena";
@@ -937,15 +881,12 @@ let
       diff -r ${checks.prompts}/skills/helper ${files}/.claude/skills/helper
       cmp ${checks.prompts}/agents/worker.md ${files}/.claude/agents/worker.md
       cmp ${./mkclaude/slide-skill/SKILL.md} ${files}/.claude/skills/slide-generating/SKILL.md
-      # CLAUDE.md must hold the generated memory, not a store path string.
       cmp ${checks.prompts}/memory/user.md ${files}/.claude/CLAUDE.md
       test ! -s ${refsReport}
       test -e ${checks.refs}
       touch $out
     '';
 
-  # A broken origin puts a failing refs check into home.checks, which home-manager-generation
-  # depends on, so the generation cannot be built. Evaluating the option values builds nothing.
   brokenHm = {
     eunomia = eunomiaOn ./mkclaude/broken-src;
     settings = {
@@ -971,7 +912,6 @@ let
     assert builtins.elem refs.outPath (lib.splitString " " hm.home.activationPackage.drvAttrs.passedChecks);
     expectBuildFailure "hm-enforced" refs "  参照切れ: skill:plan-workflow -> skill:ghost (skills/plan-workflow.xml, 種別: skill)";
 
-  # enforceChecks = false drops the checks, so a broken origin can still be placed.
   homeManagerUnenforced =
     let
       hm = evalHm (lib.recursiveUpdate brokenHm { eunomia.enforceChecks = false; });
@@ -985,8 +925,6 @@ let
       touch $out
     '';
 
-  # Skills, agents and commands that other modules place count as defined. Without
-  # memory/user.xml in src, CLAUDE.md is left alone.
   hmExtrasDefined =
     let
       hm = evalHm {
@@ -1001,15 +939,12 @@ let
       files = hm.home-files;
     in
     pkgs.runCommand "eunomia-hm-extras-defined" { } ''
-      # user-skill refers to skill:foo, skill:bar and agent:ghost-agent.
       test ! -s ${hm.programs.claude-code.eunomia.refsReport}
       cmp ${./mkclaude/extra-command.md} ${files}/.claude/commands/extra-command.md
       test ! -e ${files}/.claude/CLAUDE.md
       touch $out
     '';
 
-  # MCP tools are defined per server of mcpServers (a disabled server defines none), and a src name
-  # that another module also defines is reported by the refs check.
   hmFindings =
     let
       hm = evalHm (
@@ -1048,9 +983,6 @@ let
       touch $out
     '';
 
-  # Skills / agents of a plugin (<plugin>:<name>) are defined only when declared in pluginSkills /
-  # pluginAgents, from the origins and from Skill(...) / Agent(...) in permissions.allow alike. A
-  # declared plugin that programs.claude-code.plugins lacks is a configuration mismatch.
   pluginHm =
     extra:
     evalHm (
@@ -1059,7 +991,7 @@ let
         settings.permissions.allow = [
           "Skill(pstack:poteto-mode)"
           "Agent(pstack:poteto-agent)"
-          "Skill(pstack:*)" # a pattern: not checked
+          "Skill(pstack:*)"
         ];
       } extra
     );
@@ -1078,7 +1010,6 @@ let
       touch $out
     '';
 
-    # The list form of plugins names each plugin after the base name of its entry.
     declaredList = pkgs.runCommand "eunomia-hm-plugin-declared-list" { } ''
       test ! -s ${
         (pluginHm (pluginDeclared // { plugins = [ "/nonexistent/pstack" ]; }))
@@ -1087,7 +1018,6 @@ let
       touch $out
     '';
 
-    # The plugin is installed, but nothing declares which of its skills / agents may be used.
     undeclared = pkgs.runCommand "eunomia-hm-plugin-undeclared" { nativeBuildInputs = [ pkgs.diffutils ]; } ''
       printf '%s\n' \
         '参照切れ: settings:permissions.allow -> agent:pstack:poteto-agent (settings, 種別: agent)' \
@@ -1103,8 +1033,6 @@ let
       touch $out
     '';
 
-    # Declared plugins that are not installed: the references still resolve (the declaration is
-    # what counts), and each missing plugin is reported once per option.
     unknownPlugin = pkgs.runCommand "eunomia-hm-plugin-unknown" { nativeBuildInputs = [ pkgs.diffutils ]; } ''
       printf '%s\n' \
         '設定の不整合: pluginAgents.pstack のプラグイン pstack は programs.claude-code.plugins に無い' \
@@ -1158,7 +1086,6 @@ in
     mkClaudeConfigUnannotatedNames
     mkClaudeConfigPermissionArgs
     ;
-  # One derivation that depends on every case.
   rules = pkgs.linkFarm "eunomia-rules" perCase;
 }
 // lib.optionalAttrs (inputs != null) {

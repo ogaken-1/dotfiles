@@ -32,7 +32,6 @@
     </xsl:for-each>
   </xsl:template>
 
-  <!-- The children of the context element. $depth is their indentation level in block layout. -->
   <xsl:template name="content">
     <xsl:param name="depth"/>
     <xsl:choose>
@@ -77,8 +76,6 @@
     </xsl:if>
   </xsl:template>
 
-  <!-- ===== Block layout ===== -->
-
   <xsl:template match="text()" mode="block"/>
 
   <!-- Re-create plain elements without namespace nodes (xsl:copy would carry xmlns:cc along). -->
@@ -115,8 +112,6 @@
   <xsl:template match="cc:*" mode="block">
     <xsl:call-template name="unknown"/>
   </xsl:template>
-
-  <!-- ===== Inline layout ===== -->
 
   <xsl:template match="text()" mode="inline">
     <xsl:if test="normalize-space(.) != '' or count(../node()) = 1 or preceding-sibling::text()[normalize-space(.) != '']">

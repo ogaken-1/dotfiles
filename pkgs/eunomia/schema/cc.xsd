@@ -1,24 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Source schema for eunomia Claude Code entities (namespace urn:eunomia:claude-code:v1).
-
-  Notes:
   - Free-form prompt content lives in cc:prompt as elements without a namespace
     (xs:any ##local, lax). The cc: elements that may appear anywhere inside are
     declared globally, so lax assessment validates them even at depth.
-  - Cross-file references (override targets, delegate targets, ...) are only
-    format-checked here; resolution is done by the Datalog checks.
-  - The kind and the name of an entity come from the file path (src/<kinddir>/<name>.xml).
-    The root `key`, cc:name and the memory `level` are optional; when written, they must agree
-    with the path (checked by xslt/check-origin.xsl, not expressible in XSD).
 -->
 <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
            xmlns:cc="urn:eunomia:claude-code:v1"
            targetNamespace="urn:eunomia:claude-code:v1"
            elementFormDefault="qualified"
            attributeFormDefault="unqualified">
-
-  <!-- ===== Simple types ===== -->
 
   <xs:simpleType name="Name">
     <xs:restriction base="xs:string">
@@ -43,8 +33,6 @@
     </xs:restriction>
   </xs:simpleType>
 
-  <!-- A norm target: any reference, or one command of a tool in the format of permission rules,
-       tool:<Tool>(<pattern>). -->
   <xs:simpleType name="InvokeRef">
     <xs:restriction base="xs:string">
       <xs:pattern value="(skill|agent):([A-Za-z0-9_.\-]+:)?[A-Za-z0-9_.\-]+|command:[A-Za-z0-9_.\-]+|tool:[A-Za-z0-9_.\-]+(\(.+\))?"/>
@@ -63,7 +51,6 @@
     </xs:restriction>
   </xs:simpleType>
 
-  <!-- Global norm key: <entity key>#<norm key> -->
   <xs:simpleType name="GlobalNormKey">
     <xs:restriction base="xs:string">
       <xs:pattern value="((skill|agent|command):[A-Za-z0-9_.\-]+|memory:(user|project))#[a-z0-9][a-z0-9\-]*"/>
@@ -90,15 +77,12 @@
     </xs:restriction>
   </xs:simpleType>
 
-  <!-- Non-empty single-line string (front-matter values). -->
   <xs:simpleType name="SingleLine">
     <xs:restriction base="xs:string">
       <xs:whiteSpace value="preserve"/>
       <xs:pattern value="[^\r\n]+"/>
     </xs:restriction>
   </xs:simpleType>
-
-  <!-- ===== Reference elements (empty) ===== -->
 
   <xs:element name="delegate">
     <xs:complexType>
@@ -134,8 +118,6 @@
       </xs:sequence>
     </xs:complexType>
   </xs:element>
-
-  <!-- ===== Norm elements (mixed text, may embed reference elements) ===== -->
 
   <xs:group name="NormContent">
     <xs:choice>
@@ -188,8 +170,6 @@
     </xs:complexType>
   </xs:element>
 
-  <!-- ===== Prompt body ===== -->
-
   <xs:complexType name="Prompt" mixed="true">
     <xs:choice minOccurs="0" maxOccurs="unbounded">
       <xs:any namespace="##local" processContents="lax"/>
@@ -205,8 +185,6 @@
       <xs:element ref="cc:override"/>
     </xs:choice>
   </xs:complexType>
-
-  <!-- ===== Front matter ===== -->
 
   <xs:complexType name="SkillItems">
     <xs:sequence>
@@ -245,8 +223,6 @@
     </xs:sequence>
   </xs:complexType>
 
-  <!-- ===== Entities ===== -->
-
   <xs:complexType name="SkillType">
     <xs:sequence>
       <xs:element name="frontMatter" type="cc:FrontMatter"/>
@@ -279,7 +255,6 @@
     <xs:attribute name="level" type="cc:MemoryLevel"/>
   </xs:complexType>
 
-  <!-- Norm keys are unique within a file. -->
   <xs:element name="skill" type="cc:SkillType">
     <xs:unique name="skillNormKey">
       <xs:selector xpath=".//cc:obligation | .//cc:prohibition | .//cc:permission | .//cc:defeater"/>

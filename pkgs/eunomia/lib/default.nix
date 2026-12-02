@@ -1,5 +1,3 @@
-# The pure core behind hm-module.nix: { mkClaudeConfig, platforms }. It knows nothing about
-# home-manager, so tests call it directly.
 { pkgs }:
 let
   inherit (pkgs) lib;
@@ -13,7 +11,6 @@ let
 
   checksDl = ../checks.dl;
 
-  # platforms/<name>.nix -> { "<name>" = <profile>; }
   platforms =
     builtins.readDir ../platforms
     |> lib.filterAttrs (name: type: type == "regular" && lib.hasSuffix ".nix" name)
@@ -21,10 +18,6 @@ let
       name: _: lib.nameValuePair (lib.removeSuffix ".nix" name) (import (../platforms + "/${name}"))
     );
 
-  # Souffle over a facts directory, plus configuration findings (strings) -> human-readable report
-  # (empty when nothing is wrong). The report derivation does not fail on findings, so that tests
-  # can compare its text (it still cannot be built when the origins are invalid: the facts depend
-  # on the schema validation).
   mkRefsReport =
     facts: findings:
     let
@@ -88,7 +81,6 @@ let
         inherit platform;
         facts = extractFacts {
           inherit src;
-          # Tool names an origin must not write without cc:useTool (mcp__ names need no list).
           toolNames = platform.tools ++ builtins.attrNames platform.removed;
           ambiguousToolNames = platform.ambiguousToolNames or [ ];
           extraFacts = profileFacts {
@@ -109,13 +101,10 @@ let
       inherit prompts facts refsReport;
 
       checks = {
-        # The XSD validation shared by facts and prompts (built once).
         schema = validateOrigins { inherit src; };
 
-        # Generating the prompts is itself the check.
         inherit prompts;
 
-        # Fails with the report (counts last, indented) when it is not empty.
         refs = pkgs.runCommand "eunomia-refs-check" { } ''
           if [ -s ${refsReport} ]; then
             echo "eunomia: reference/conflict check failed:" >&2

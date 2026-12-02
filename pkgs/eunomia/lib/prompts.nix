@@ -1,4 +1,3 @@
-# Prompt generation: origin XML (src) -> skills/<n>/SKILL.md, agents/<n>.md, commands/<n>.md, memory/<level>.md.
 { pkgs }:
 let
   inherit (pkgs) lib;
@@ -35,14 +34,10 @@ in
         export LC_ALL=C.UTF-8
         ${origin.shellFunctions}
         mkdir -p $out
-        # Origins are validated by the shared derivation.
         cd ${checkedSrc}
 
         : > "$TMPDIR/seen"
-        # NUL-separated so that paths with whitespace survive.
         while IFS= read -r -d ''' f; do
-          # The kind and the name come from the path (src/<kinddir>/<name>.xml); the key, the output
-          # path and the front-matter name are all derived from them.
           eunomia_origin_id "$f" || exit 1
           kind=$origin_kind
           name=$origin_name
@@ -63,7 +58,6 @@ in
           # both quote kinds, which xsltproc --stringparam cannot take).
           extraYamlFile="${extraYamlDir}/$key"
 
-          # Body: prompt descendants without leading/trailing blank lines, ending with a single newline.
           xsltproc ${../xslt/to-prompt.xsl} "$f" | awk '
             NF || started { started = 1; buf[++n] = $0 }
             END {
@@ -78,7 +72,6 @@ in
           else
             xsltproc --stringparam name "$name" ${../xslt/to-frontmatter.xsl} "$f" > "$TMPDIR/frontmatter"
             if [ -s "$extraYamlFile" ]; then
-              # Top-level keys sit at column 0 on both sides; a key on both sides would appear twice.
               awk -F: '{ print $1 }' "$TMPDIR/frontmatter" > "$TMPDIR/origin-keys"
               while IFS= read -r k; do
                 if grep -qxF -- "$k" "$TMPDIR/origin-keys"; then
@@ -101,7 +94,6 @@ in
           fi
         done < <(find . -type f -name '*.xml' -printf '%P\0' | sort -z)
 
-        # extraFrontMatter keys must name an existing origin.
         for k in ${lib.escapeShellArgs (builtins.attrNames extraFrontMatter)}; do
           if ! grep -qxF "$k" "$TMPDIR/seen"; then
             echo "extraFrontMatter key '$k' matches no origin" >&2

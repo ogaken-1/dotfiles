@@ -4,7 +4,6 @@
   lib,
 }:
 let
-  # Hook to deny a specific command pattern and suggest an alternative.
   # Set onlyAtStart = true to match only when the command appears at the start of
   # the input (i.e. not via pipe), useful when piped usage is legitimate.
   denyCommand =
@@ -32,16 +31,12 @@ let
     MODEL=$(echo "$INPUT" | jq -r '.model.display_name')
     USED=$(echo "$INPUT" | jq -r '.context_window.used_percentage // 0')
 
-    # Extract cwd and project_dir
     CWD=$(echo "$INPUT" | jq -r '.cwd')
     PROJECT_DIR=$(echo "$INPUT" | jq -r '.workspace.project_dir')
 
-    # Build base status
     STATUS="[$MODEL] $USED% used"
 
-    # Add cwd indicator if different from project_dir
     if [ "$CWD" != "$PROJECT_DIR" ]; then
-      # Substitute HOME with ~ for shorter display
       CWD_DISPLAY=$(echo "$CWD" | sed "s|^$HOME|~|")
       STATUS="$STATUS | 📂 $CWD_DISPLAY"
     fi
@@ -60,7 +55,6 @@ in
     tui = "fullscreen";
     permissions = {
       allow = [
-        # MCP: read-only code navigation (Serena) — safe across all projects
         "mcp__plugin_hm_serena__find_symbol"
         "mcp__plugin_hm_serena__find_referencing_symbols"
         "mcp__plugin_hm_serena__find_implementations"
@@ -71,12 +65,9 @@ in
         "mcp__plugin_hm_serena__read_memory"
         "mcp__plugin_hm_serena__initial_instructions"
         "mcp__plugin_hm_serena__onboarding"
-        # MCP: docs lookup (read-only servers) — wildcard is safe, all tools are read-only
         "mcp__plugin_hm_context7__*"
         "mcp__claude_ai_Microsoft_Docs__*"
-        # Web search (read-only)
         "WebSearch"
-        # Bash: read-only file/dir inspection (find asks for confirmation only with side-effect actions like -exec/-delete; cat is blocked by PreToolUse hooks)
         "Bash(ls *)"
         "Bash(fd *)"
         "Bash(find *)"
@@ -88,14 +79,12 @@ in
         "Bash(tree *)"
         "Bash(make -n *)"
         "Bash(echo *)"
-        # Bash: git read-only subcommands
         "Bash(git status *)"
         "Bash(git log *)"
         "Bash(git diff *)"
         "Bash(git show *)"
         "Bash(git ls-tree *)"
         "Bash(git diff-tree *)"
-        # Skills: orchestration entrypoints (downstream tools remain permission-gated)
         "Skill(pstack:poteto-mode)"
       ];
     };
@@ -144,7 +133,6 @@ in
             }
             {
               type = "command";
-              # Commits, pushes and PRs are the user's job (also applies inside sub-agents).
               command = "${./hooks/block-git-submit.sh}";
             }
           ];

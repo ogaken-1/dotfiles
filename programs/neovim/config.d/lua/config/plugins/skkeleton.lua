@@ -1,12 +1,11 @@
 local function read_dict(dir)
   return vim
-    ---@diagnostic disable-next-line: param-type-mismatch
     .iter(vim.fn.readdir(dir, 'v:val =~# "^SKK-JISYO"'))
     :map(function(fname)
       local ext = vim.fs.ext(fname)
       local full_path = vim.fs.joinpath(dir, fname)
       if ext == 'JIS3_4' or ext == 'JIS2004' then
-        return { full_path, 'euc-jisx0213' }
+        return { full_path, 'euc-jp' }
       end
       return full_path
     end)

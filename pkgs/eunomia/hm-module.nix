@@ -1,6 +1,3 @@
-# eunomia as a home-manager module: generates prompts from origin XML, places them through
-# programs.claude-code next to whatever other modules declare there, and checks the origins
-# against that merged configuration. Deployment depends on the checks through home.checks.
 {
   config,
   lib,
@@ -100,8 +97,6 @@ let
       |> map (n: "${kind}.${n} は src と別のモジュールの両方で定義されている")
     );
 
-  # Placed values depend on core.prompts only, never on the facts, so reading the merged names
-  # here does not recurse into the values this module defines.
   core = eunomia.mkClaudeConfig {
     inherit (cfg) src;
     platform = eunomia.platforms.${cfg.platform};

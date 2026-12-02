@@ -244,7 +244,7 @@ mention(Src, Name, File)          # 原本。印なしで書かれたツール�
 1. `mcp__[A-Za-z0-9_-]+` に一致するものすべて。
 2. プロファイルの `tools` と `removed` のキーで、前後が ASCII の英数字・`_` でないもの（`GlobalConfig` や `Glob_x` の `Glob` は拾わない）。
 
-普通の英単語と区別できない名前（プロファイルの `ambiguousToolNames`。2.1.317: `Read` `Edit` `Write` `Bash` `Agent` `Skill` `Monitor` `Workflow` `Artifact`）は、次の場合だけ検出する。
+普通の英単語と区別できない名前（プロファイルの `ambiguousToolNames`。2.1.317: `Read` `Edit` `Write` `Bash` `Agent` `Skill` `Monitor` `Workflow` `Artifact` `advisor`）は、次の場合だけ検出する。
 - テキストでバッククォートに囲まれている（`` `Read` ``）。
 - 属性値を `/` `,` 空白で区切った部分のどれかが、その名前と完全に一致する（`name="Write/Edit"`、`name="Bash"`）。
 
@@ -295,7 +295,7 @@ mention(Src, Name, File)          # 原本。印なしで書かれたツール�
 全文は nix log <drv> か、programs.claude-code.eunomia.refsReport をビルドして見る
 ```
 
-`設定の不整合` は事実ではなく home-manager の設定から見つかる食い違い（§配置と検査）。assertion にせず `refs` check の指摘にして、ほかの指摘と同じ報告と件数にまとめている。
+`設定の不整合` は事実ではなく home-manager の設定から見つかる食い違い（§配置と検査）。`refs` check の指摘として、ほかの指摘と同じ報告と件数にまとめる。
 
 末尾の 2 行は件数の要約と全文の見方。`nix build` は失敗したビルドログの末尾 25 行しか表示しないので、報告が長くても件数が見えるよう最後に置く。問題がなければ報告は空のまま（要約も出ない）。
 
@@ -310,13 +310,12 @@ Claude Code の仕様に依存する事実を 1 版 1 ファイル（`platforms/
 | `ambiguousToolNames` | 普通の英単語と区別できないツール名のリスト（省略可）。未注釈の参照の検査で、バッククォート付きのテキストか属性値の部分の完全一致のときだけ検出する（§未注釈の参照）。`tools` か `removed` に含まれる名前だけを書く |
 | `removed` | 削除済みツール。値は後継ツール名、`null` は後継なし。2.1.317 は `TodoWrite` `TaskOutput`（後継なし）、`Glob` `Grep`（後継 `Bash`。検索は Bash の find / grep で行う）、`Task`（後継 `Agent`） |
 | `builtinSkills` | 組み込みスキル名のリスト（省略可）。`defined("skill", "skill:<n>", <ラベル>)` になる。2.1.317 は 2026-11-12 にメインセッションで確認した 17 個（`code-review` `simplify` など） |
-| `commandsAreSkills` | `true`（省略時は false）のとき、カスタムコマンド `command:<n>` を `skill:<n>` としても定義済みにする（Skill ツールからコマンドを呼べるため）。プロファイルは `defined("flag", "commandsAreSkills", <ラベル>)` を出し、`checks.dl` が `command:` を `skill:` に読み替えて導出する（コマンド名は評価時には分からないため） |
+| `commandsAreSkills` | `true`（省略時は false）のとき、カスタムコマンド `command:<n>` を `skill:<n>` としても定義済みにする（Skill ツールからコマンドを呼べるため）。プロファイルは `defined("flag", "commandsAreSkills", <ラベル>)` を出し、`checks.dl` が `command:` を `skill:` に読み替えて導出する |
 | `requires` | `{ act; pre; }` のリスト。`act` は `pre` を前提にする（2.1.317: `ExitPlanMode` → `EnterPlanMode`） |
 | `mcpNaming` | `direct` / `plugin` / `connector` の完全名の組み立て関数。ツール部分を空にして呼び、サーバの接頭辞（`mcp__plugin_hm_serena__` など）を作る |
-| `agents` | 組み込みエージェントごとの `userMemory` / `projectMemory`（CLAUDE.md を継承するか）。`null` は未測定で、継承ありとみなす（衝突の見逃しより誤検出を選ぶ） |
+| `agents` | 組み込みエージェントごとの `userMemory` / `projectMemory`（CLAUDE.md を継承するか）。`Plan` `claude-code-guide` `claude` は未測定で、継承ありとして記録する（衝突の見逃しより誤検出を選ぶ） |
 | `customAgents` | カスタムエージェント（src の `cc:agent`）に当てる同じ組 |
 
-- `autoMemory` はプロファイルに持たない（原本の外で実行時に書かれるため、検査の事実にならない）。
 - 生成される事実: `defined`（tools、mcp のサーバごとの接頭辞（Kind `mcp-server`）、agents のキーと `agent:main`、`builtinSkills`、`commandsAreSkills` のフラグ）、`requires`、`removed`、`scope_parent`（`scope:session` は常に両 memory の子。各エージェントは継承フラグに従う）。組み込みエージェント名は大文字小文字を区別する（`Explore`、`Plan`）。
 - 2.1.317 の実測では general-purpose と statusline-setup は継承あり、`Explore` は継承なし。継承はバージョンで変わるため、原本ではなくプロファイルに持たせる。
 
@@ -353,7 +352,7 @@ Claude Code の仕様に依存する事実を 1 版 1 ファイル（`platforms/
 
 src の `<kinddir>/<name>.xml` を `builtins.readDir` で列挙し（IFD なし）、名前ごとに `programs.claude-code.skills.<n> = "${prompts}/skills/<n>"`、`agents.<n>` / `commands.<n>` も同様に置く。ほかのモジュールも同じ attrset に追加できる。
 
-配置する値は `prompts`（原本だけに依存する）を指し、検査は `home.checks` に入れる。home-manager の `home-manager-generation` は `home.checks` に依存するので、参照切れ・削除済みの参照・規範の衝突・未注釈の参照・設定の不整合・原本の検証エラーがあると、`rake switch` は世代のビルドで失敗し、ログに `refs` check の報告が出る。配置する値を検査済みの derivation にできないのは、検査が `programs.claude-code.skills` の名前を読むため。その値が検査に依存すると、名前の集合を求めるのに自分自身の値が要り、評価が無限再帰になる（試作で確認した）。
+配置する値は `prompts`（原本だけに依存する）を指し、検査は `home.checks` に入れる。home-manager の `home-manager-generation` は `home.checks` に依存するので、参照切れ・削除済みの参照・規範の衝突・未注釈の参照・設定の不整合・原本の検証エラーがあると、`rake switch` は世代のビルドで失敗し、ログに `refs` check の報告が出る。配置する値を検査済みの derivation にできないのは、検査が `programs.claude-code.skills` の名前を読むため。その値が検査に依存すると、名前の集合を求めるのに自分自身の値が要り、評価が無限再帰になる。
 
 - option の値を `nix eval` で見るだけでは何もビルドしない（`allow-import-from-derivation = false` でも評価できる）。値は未検査の `prompts` を指すが、配置するのは検査に通った世代だけ。
 - 検査を一時的に無効にして配置したいときは `enforceChecks = false` にする。`home.checks` から検査が外れる。
@@ -376,35 +375,7 @@ home-manager の `programs.claude-code.memory.source` は廃止され `context` 
 | `prompts` | 生成物（`prompts`）そのもの。生成が通ること自体が検査になる | 変換エラー |
 | `refs` | 事実を `checks.dl` で評価し、設定の不整合と合わせて報告 | `broken_ref` / `removed_ref` / `conflict` / `unannotated_ref` / 設定の不整合が空でない |
 
-このリポジトリの flake の `checks`（`tests/default.nix`、名前は `eunomia-` 付き。eunomia 自身の回帰テスト）:
-
-| check | 内容 |
-|---|---|
-| `eunomia-rules` | `tests/fixtures/<case>/*.facts` を `checks.dl` で評価し、`tests/expected/<case>/*.csv` と比較（衝突・override 解決・defeater・コマンド単位の対象・削除済み・エージェント継承・未注釈の参照・MCP サーバの接頭辞など）。空になる facts / csv は置かなくてよい |
-| `eunomia-schema` | `tests/schema/valid/*.xml` は valid、`invalid/*.xml` は invalid |
-| `eunomia-facts` | `tests/facts/<case>` の原本から抽出した事実を期待値と比較（`unannotated` はツール名、`unannotated-names` はスキル・エージェント・コマンド名の未注釈の参照の検出・非検出の網羅。`plugin-names` はプラグイン接頭辞つきの名前。`profile/` があれば手書きのプロファイル事実として渡す） |
-| `eunomia-factsErrors` | XSD は通るが to-facts.xsl が拒否すべき原本（`xsl-*.xml`。kind / name は `--stringparam` で渡す）と、XSD が拒否すべき原本（`schema-*.xml`） |
-| `eunomia-originErrors` | `tests/origin-errors/<case>` の原本が `validateOrigins` で失敗し、食い違ったファイルと内容が表示される（key / cc:name / level / ルート要素とパスの食い違い、深い階層、未知の kinddir、kinddir なし、不正な name、不正な memory の name） |
-| `eunomia-deriveFromPath` | key・`cc:name`・`level` をすべて省略した原本（`tests/derive/omitted-src`）の facts と生成物が、書いた原本（`full-src`）と一致する |
-| `eunomia-e2e` | 原本 + 手書きプロファイルの事実を通して衝突を検出（`tests/e2e`） |
-| `eunomia-prompts` | 生成プロンプトを `tests/prompts/expected` とバイト単位で比較 |
-| `eunomia-promptsFormatInvariant` | `tests/` の全 XML のうち生成できるものについて、`xmllint --format` の前後で `to-prompt.xsl` と `to-frontmatter.xsl` の出力がバイト単位で一致する。fixture の多くは整形していないので、整形で変わる書き方の例になる（`tests/format/blanks.xml` は空白の扱いの網羅） |
-| `eunomia-profile` | プロファイルから生成した事実を期待値と比較（ワイルドカード等の非検査含む）。カスタムエージェントの scope は本番の経路（`appendCustomAgentScopes`）で付与して確認 |
-| `eunomia-spaces` | `src` のルートが空白を含むパスでも、検証・事実抽出・生成が通る |
-| `eunomia-mkClaudeConfigOk` | `mkClaudeConfig` の `checks` と出力レイアウト（`defined` の名前、カスタムエージェントの scope） |
-| `eunomia-mkClaudeConfigBroken` / `BrokenCheckTail` | 壊れた原本の `refsReport` が期待行と完全一致（末尾 2 行は要約）/ 失敗した refs check の出力も要約で終わる |
-| `eunomia-mkClaudeConfigBuiltinSkill` / `CommandsAreSkills` / `realProfileRemoved` | 組み込みスキルへの参照は参照切れにならない / `commandsAreSkills` の true と false / 実プロファイルの `removed` の後継 |
-| `eunomia-mkClaudeConfigUnannotated` / `realProfileAmbiguous` | 未注釈の参照が `refsReport` に出て（要約に件数が入り）`refs` check が失敗する / 実プロファイルの `ambiguousToolNames` |
-| `eunomia-mkClaudeConfigUnannotatedNames` / `PermissionArgs` | 実プロファイルでのスキル・エージェント・コマンド名の未注釈の参照 / `Skill(x)` `Agent(x)` の引数の参照（未定義は参照切れ、ワイルドカード等は検査しない） |
-| `eunomia-cdataRejected` / `cdataPlainOk` | `<` か `&` を含む CDATA の原本は検証で失敗する / 含まない CDATA は通る |
-| `eunomia-promptsQuoting` / `eunomia-promptsDuplicateKey` | `extraFrontMatter` に `'` と `"` の両方があっても生成できる / 原本とキーが重なると失敗する |
-| `eunomia-yamlRoundTrip` | `toYaml` の出力を YAML パーサで読み戻すと元の値と一致する（制御文字、null、空の要素） |
-| `eunomia-homeManagerModule` | 固定した home-manager でモジュールを評価し、settings と mcpServers を読んで検査が通ること、配置内容が `prompts` と同じで CLAUDE.md が本文になっていること、`home.checks` が `checks` と一致することを確認 |
-| `eunomia-homeManagerEnforced` | 壊れた原本では `refs` が `home.checks` に入り、`home-manager-generation` の依存になり、そのビルドが報告つきで失敗する |
-| `eunomia-homeManagerUnenforced` | 同じ壊れた原本でも `enforceChecks = false` なら `home.checks` が空で、配置（home-files）がビルドできる |
-| `eunomia-hmExtrasDefined` | ほかのモジュールが置いたスキル・エージェント・コマンドが定義済みになる。`memory/user.xml` が無ければ CLAUDE.md を置かない |
-| `eunomia-hmFindings` | `mcpServers` のサーバの接頭辞を持つツールは定義済みで、無効なサーバと未宣言のサーバの接頭辞は参照切れになる。src の名前とほかのモジュールの定義の衝突が `設定の不整合` として報告される |
-| `eunomia-hmPluginRefs` | `pluginSkills` / `pluginAgents` で宣言したプラグインのスキル・エージェントへの参照（原本と `Skill(pstack:x)` / `Agent(pstack:x)`）が通る（`plugins` が attrset でもリストでも）/ 宣言しなければ参照切れになる / `plugins` に無いプラグイン名を宣言すると `設定の不整合` になる |
+eunomia 自身の回帰テストは、このリポジトリの flake の `checks`（`eunomia-` 付き）で、`tests/default.nix` に定義する。
 
 ## 既知の制約
 
@@ -415,43 +386,11 @@ home-manager の `programs.claude-code.memory.source` は廃止され `context` 
 - `scope:skill:<n>/phase:<id>` のような細かい scope は、to-facts.xsl が `defined` も `scope_parent` も生成しないため、規範の `scope` に書くと `broken_ref`（種別 `scope`）になる（手書きのファクトか、将来の導出が必要）。
 - skill の scope は `scope:session` の下に置いている。サブエージェントがスキルを読み込んだときの適用範囲は表していない。
 - override の推移閉包は取らない。衝突ごとに明示が必要。
-- **コマンド単位の対象のパターンは解釈しない**: `tool:Bash(git push *)` と `tool:Bash(git push origin *)` のように意味の上で重なるパターンも、文字列が違えば別の対象として扱い、衝突を検出しない。包含は `tool:X` と `tool:X(p)` の間だけ。パターンの照合は Claude Code の permissions の実装に依存し、検査に持ち込むと版ごとの照合規則を再実装することになるため。
+- **コマンド単位の対象のパターンは解釈しない**: `tool:Bash(git push *)` と `tool:Bash(git push origin *)` のように意味の上で重なるパターンも、文字列が違えば別の対象として扱い、衝突を検出しない。包含は `tool:X` と `tool:X(p)` の間だけ。
 - **スキル・エージェント・コマンド名の検出は小文字の名前だけ**: `<name>スキル` などの日本語と `<name> skill` などの英語のパターンは、name が `[a-z][a-z0-9_.-]*`（小文字の英字で始まり、大文字を含まない。慣例の kebab-case）のものだけを検出する。`CLIコマンド` `Gitコマンド` `2エージェント` のような語の誤検出を避けるためで、`lintコマンド` は検出される。大文字を含む名前（組み込みエージェントの `Explore` `Plan` など）はこれらのパターンでは検出されず、印を付けるかどうかは書き手に任される（`/<name>` のパターンは定義済みの名前だけを見るので影響を受けない）。
 - **XSD の限界**: `cc:prompt` の中は `xs:any`（`##local`、lax）なので、深い位置にある未宣言の cc 要素は XSD では検出できず、to-facts.xsl が検出して失敗する。パスとの食い違い（ルート要素、`key`、`cc:name`、`level`）は XSD では書けないので、`check-origin.xsl` が検査する（`validateOrigins` が呼ぶ）。ファイル内の override の keyref は実現していない（書式の検査のみ。解決は Soufflé 側にもない）。
 - **MCP のツール名は検査しない**: MCP サーバのツール名は実行時の `tools/list` でしか分からないので、`mcp__` の名前はサーバの接頭辞が宣言されているかだけを見る。宣言されたサーバの存在しないツール名（`mcp__plugin_hm_serena__typo`）は検出しない。
 - **検査しないもの**: `permissionsAllow` のワイルドカード（`*` を含むもの）とサーバ単位の許可（`mcp__<server>`）。`Skill(<x>)` / `Agent(<x>)` の引数のうち、名前（プラグイン接頭辞を 1 つまで含む `[A-Za-z0-9_.-]+:` + `[A-Za-z0-9][A-Za-z0-9_.-]*`）として解釈できないもの（`*` やスペースを含む `Skill(foo:*)` `Skill(foo *)` など）。`PreToolUse` / `PostToolUse` / `PostToolUseFailure` / `PermissionRequest` 以外のフックの matcher。名前として解釈できない matcher（正規表現など）。
 - **プラグインの中身は検査しない**: `pluginSkills` / `pluginAgents` に書いた名前がプラグインに実在するか、`disable-model-invocation` が付いていないかは見ない（プラグインのファイルを読むには IFD が要る）。プラグイン名は `programs.claude-code.plugins` の属性名で照合するが、Claude Code が `<plugin>:` に使うのはプラグインの manifest（`.claude-plugin/plugin.json`）の `name` なので、属性名と manifest の `name` が違うプラグインは正しく照合できない（同じ名前にすること）。
-- **プラグインのコマンドは扱わない**: 参照の `<plugin>:` 接頭辞は skill と agent だけ。プラグインのコマンドは `commandsAreSkills` の版ではスキルとして呼べるので `pluginSkills` に書けば足り、`command:<plugin>:<name>` を別に持つ利点がない。tool の名前にはプラグインの接頭辞の書式がない（MCP のツールは `mcp__plugin_<plugin>_<server>__<tool>`）。
-- プロファイルの正しさは人手の更新に依存する。
+- **プラグインのコマンドは扱わない**: 参照の `<plugin>:` 接頭辞は skill と agent だけ。プラグインのコマンドは `commandsAreSkills` の版ではスキルとして呼べるので `pluginSkills` に書く。tool の名前にはプラグインの接頭辞の書式がない（MCP のツールは `mcp__plugin_<plugin>_<server>__<tool>`）。
 
-## 計画中（未実装）
-
-以下は設計のみで、実装はない（モジュールは `lrml` / `probe` を返さず、flake にも対応する check はない）。
-
-**LegalRuleML エクスポートと往復一致**: 全原本の規範・override を `norms.lrml.xml`（compact 形式）に出力し、公式 XSD で検証する。さらに、そこから抽出した `norm` / `override` を to-facts.xsl の出力と `sort | diff` して一致を要求し、写像の取りこぼしを検出する。公式 XSD は `pkgs.fetchurl`（ハッシュ固定）で取得し、同梱しない。
-
-対応の案:
-
-| cc | LegalRuleML（compact） |
-|---|---|
-| 規範要素 | `lrml:PrescriptiveStatement` + `ruleml:Rule` + `lrml:Obligation` / `Prohibition` / `Permission`。本文は `lrml:Paraphrase` |
-| `actor` | `ruleml:slot` + `lrml:Bearer` |
-| `invoke` | `ruleml:Atom`（`Rel iri="cc:invoke"`、`Ind iri="<target>"`） |
-| scope | `ruleml:if` の `cc:inScope` Atom |
-| `cc:override` | `lrml:OverrideStatement` + `lrml:Override` |
-| `cc:defeater` | `lrml:PrescriptiveStatement` + `ruleml:Rule`（strength を `<lrml:hasStrength><lrml:Defeater/></lrml:hasStrength>`、または属性 `strength="defeater"`）。結論（head）に置く deontic 要素は未確認（下記） |
-
-`cc:defeater` の行の根拠（OASIS LegalRuleML Core Specification Version 1.0、OASIS Standard 2021-08-30、<https://docs.oasis-open.org/legalruleml/legalruleml-core-spec/v1.0/os/legalruleml-core-spec-v1.0-os.html>）:
-
-- defeater は規則の種類ではなく、規則の strength の値の 1 つ。§3.4 の用語集の定義は「Defeater: an indication that, in the absence of information to the contrary and where the antecedent of a Legal Rule holds, the opposite of the conclusion of the Legal Rule does not hold.」。§4.2.1（非規範的）は「defeaters are rules that cannot establish that the head holds. Instead they can be used to specify that the opposite conclusion does not hold.」。
-- 書き方は §3.6 の `lrml:hasStrength` の中の `lrml:Defeater`（§4.2.1 の例 3 は `<lrml:hasStrength><lrml:Defeater key="str4"/></lrml:hasStrength>`）、または §3.7 の属性 `@strength`。compact の XSD（`xsd-schema/compact/lrml-compact.xsd`）では `@strength` の型は `StrictStrength` / `defeasible` / `defeater` の列挙。
-- 未確認: LegalRuleML の defeater は「head の反対が成り立たない」と書く。eunomia の DO（義務が成り立たない）を表すには、反対が `lrml:Obligation` になる head が要る。Prescriptive な規則（head は `lrml:SuborderList`）に Defeater の strength を付けたときの意味と、deontic な head の「反対」が何かは、読んだ範囲の仕様に書かれていない。defeater の IRI（語彙）も仕様には定義が無い（例は仮の IRI）。
-
-**独自語彙を原本にする理由（実験の結果）**: OASIS の公式 XSD（`legalruleml-core-spec/v1.0/os/xsd-schema/{compact,normal}/`）を libxml2 2.15.4 の `xmllint --nonet --schema` で検証した。
-
-- 公式 XSD はコンパイルできる（`xml.xsd` の import は XML カタログでローカルに向ける）。
-- `lrml-*.xsd` に `xs:any` はない。`lrml:Prohibition` の中に `cc:invoke` を置いても、`lrml:Bearer` の中に `cc:actor` を置いても invalid。拡張点は `ruleml:Data`（`xs:anyType`）で、Atom の引数位置にしか置けない。`lrml:Bearer` は子要素を持てない。
-- valid になるもの: 内容が `lrml:Paraphrase` だけの規範、`lrml:OverrideStatement` / `lrml:Override over under`、`lrml:ConstitutiveStatement`（if/then に Atom）、上の対応表の出力形。
-- 公式形式を原本にすると、行為をすべて `ruleml:Atom` で書くことになり手書きに向かない。独自語彙なら `invoke` / `actor` に `xs:pattern` を掛けられ、`invoke` の省略で検査対象外の規範も表せる。
-
-**プローブ**: プロファイルの継承表を実機で確かめるコマンド（API を呼ぶので flake check には含めず手動実行）。一時ディレクトリ（ユーザー設定は `CLAUDE_CONFIG_DIR` で向ける）に、乱数の nonce を含む user / project の CLAUDE.md と auto-memory を置き、Read / Grep / Glob / Bash を deny してファイルを読めなくする。メインセッションから各エージェントを起動し、「コンテキストにある `PROBE-` で始まる行を逐語で引用せよ。なければ NONE」と答えさせる。nonce が含まれれば継承あり。LLM の応答には揺れがあるため複数回実行して確かめる。決定的な検査ではない。

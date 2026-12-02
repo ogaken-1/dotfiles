@@ -1,17 +1,13 @@
-# Platform profile + declarations -> Souffle facts directory (the relations of checks.dl).
-# Facts are assembled as strings at evaluation time (no IFD).
 { pkgs }:
 let
   inherit (pkgs) lib;
 
   relations = import ./relations.nix;
 
-  # Label stored in the `file` column of profile-derived `defined` rows.
   platformLabel = platform: "claude-code-${platform.claudeCode}";
 
   row = cols: lib.concatStringsSep "\t" cols;
 
-  # Plural attribute names of `extraDefined` -> entity kind.
   extraKinds = {
     skills = "skill";
     agents = "agent";
@@ -28,14 +24,11 @@ let
     "PermissionRequest"
   ];
 
-  # A string that can be interpreted as a single tool name. Wildcards and regex syntax do not match.
-  # "mcp__<server>" (server-level permission, no tool part) is not a tool name either.
   isToolName =
     s:
     builtins.match "[A-Za-z][A-Za-z0-9_-]*" s != null
     && !(lib.hasPrefix "mcp__" s && builtins.match "mcp__.+__.+" s == null);
 
-  # `Bash(git status *)` -> `Bash`; `mcp__x__y` -> itself.
   permissionToolName =
     rule:
     let
@@ -43,10 +36,6 @@ let
     in
     lib.strings.trim (if m == null then rule else builtins.head m);
 
-  # `Skill(execute)` -> { kind = "skill"; name = "execute"; }; `Agent(Explore)` -> { kind = "agent"; ... }.
-  # Only an argument that is a plain name, optionally with one plugin prefix (`Skill(pstack:poteto-mode)`),
-  # is a reference: a wildcard ("foo:*", "*") or a space ("foo *") makes it a pattern, which is not
-  # checked. Other rules give null.
   permissionArgRef =
     rule:
     let
@@ -67,7 +56,6 @@ let
     |> lib.concatMap (entry: lib.splitString "|" (entry.matcher or ""))
     |> map lib.strings.trim;
 
-  # The full tool name with an empty tool part, e.g. "mcp__plugin_hm_serena__".
   mcpServerPrefixes =
     naming: mcp:
     mcp
@@ -86,7 +74,6 @@ in
 {
   inherit relations platformLabel;
 
-  # Custom agents' scope_parent rows are not made here: see appendCustomAgentScopes.
   profileFacts =
     {
       platform,
@@ -101,11 +88,9 @@ in
 
       defined =
         (map (n: row [ "tool" "tool:${n}" label ]) platform.tools)
-        # checks.dl turns these into the tools referenced under each prefix.
         ++ (map (p: row [ "mcp-server" "mcp-server:${p}" label ]) (mcpServerPrefixes platform.mcpNaming mcp))
         ++ (map (n: row [ "agent" "agent:${n}" label ]) agentNames)
         ++ (map (n: row [ "skill" "skill:${n}" label ]) (platform.builtinSkills or [ ]))
-        # Platform flag, read by checks.dl (kind "flag"): custom commands also count as skills.
         ++ (lib.optional (platform.commandsAreSkills or false) (row [ "flag" "commandsAreSkills" label ]))
         ++ (
           extraDefined
@@ -124,9 +109,6 @@ in
         (lib.optional flags.userMemory (row [ scope "scope:memory:user" ]))
         ++ (lib.optional flags.projectMemory (row [ scope "scope:memory:project" ]));
 
-      # null (not measured) is treated as inheriting.
-      builtinFlags = v: if v == null then { userMemory = true; projectMemory = true; } else v;
-
       scopeParent =
         (memoryParents "scope:session" {
           userMemory = true;
@@ -134,7 +116,7 @@ in
         })
         ++ (
           platform.agents
-          |> lib.mapAttrsToList (n: v: memoryParents "scope:agent:${n}" (builtinFlags v))
+          |> lib.mapAttrsToList (n: v: memoryParents "scope:agent:${n}" v)
           |> lib.concatLists
         );
 
@@ -146,7 +128,6 @@ in
         src: names:
         names |> lib.filter isToolName |> map (n: row [ src "tool" "tool:${n}" "settings" ]);
 
-      # The arguments of Skill(...) / Agent(...) refer to skills / agents (the tool part is a tool ref).
       permissionArgRefs =
         permissionsAllow
         |> map permissionArgRef
@@ -163,7 +144,6 @@ in
         scope_parent = scopeParent;
         norm = [ ];
         override = [ ];
-        # Mentions come from the origins only.
         mention = [ ];
       };
     in
@@ -172,9 +152,6 @@ in
     |> lib.listToAttrs
     |> pkgs.linkFarm "eunomia-profile-facts";
 
-  # Adds scope_parent rows for custom agents, found from the `defined` rows of the extracted facts
-  # (agents whose file column is not the platform label and not agent:main). This avoids IFD:
-  # the agent list is only known after src has been processed.
   appendCustomAgentScopes =
     { platform, facts }:
     let

@@ -1,9 +1,4 @@
-# YAML front-matter rendering, ported from programs/claude-code/lib.nix (toYaml).
-# Differences from the original: scalars escape backslashes and control characters (newline, tab,
-# carriage return) as well as double quotes, null is rendered as `null`, and empty attrsets / lists
-# (also as list elements) are rendered as `{}` / `[]`.
 let
-  # A non-empty attrset, or a list that has at least one non-empty attrset, needs block style.
   isBlockValue =
     value:
     (builtins.isAttrs value && value != { })
@@ -32,7 +27,6 @@ let
         string
     }\"";
 
-  # Convert a scalar Nix value to inline YAML
   scalarToYaml =
     value:
     if value == null then
@@ -47,7 +41,6 @@ let
     else
       quote value;
 
-  # Inline (flow) rendering of any value that is not rendered in block style.
   flowValue =
     value:
     if builtins.isList value then
@@ -64,7 +57,6 @@ let
     else
       scalarToYaml value;
 
-  # Render any block value (non-empty attrset or list holding attrsets) at given indentation
   blockValue =
     indent: value:
     if builtins.isAttrs value then
@@ -72,7 +64,6 @@ let
     else
       blockSequence indent value;
 
-  # One `key: value` entry. `prefix` starts the first line; `childIndent` is the indentation of a block value.
   entry =
     prefix: childIndent: name: value:
     if isBlockValue value then
@@ -80,14 +71,12 @@ let
     else
       "${prefix}${name}: ${flowValue value}";
 
-  # Render an attrset as YAML block mapping
   blockMapping =
     indent: attrs:
     builtins.attrNames attrs
     |> map (name: entry indent (indent + "  ") name (builtins.getAttr name attrs))
     |> builtins.concatStringsSep "\n";
 
-  # Render a list as YAML block sequence
   blockSequence =
     indent: items: map (renderItem indent) items |> builtins.concatStringsSep "\n";
 
@@ -97,7 +86,6 @@ let
       let
         contentIndent = indent + "  ";
         allAttrs = builtins.attrNames item;
-        # Sort attrs: scalar values first, block values last (improves readability)
         scalarAttrs = builtins.filter (name: !(isBlockValue (builtins.getAttr name item))) allAttrs;
         blockAttrs = builtins.filter (name: isBlockValue (builtins.getAttr name item)) allAttrs;
         attrs = scalarAttrs ++ blockAttrs;
@@ -110,7 +98,6 @@ let
     else
       "${indent}- ${flowValue item}";
 
-  # Convert a top-level attrset to a YAML mapping string (no trailing newline)
   toYaml = attrs: blockMapping "" attrs;
 in
 {

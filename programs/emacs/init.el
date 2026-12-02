@@ -1,5 +1,4 @@
-;; This buffer is for text that is not saved, and for Lisp evaluation.
-;; To create a file, visit it with C-x C-f and enter text in its buffer.
+;; -*- lexical-binding: t; -*-
 
 (eval-and-compile
   (when (or load-file-name byte-compile-current-file)
@@ -177,24 +176,20 @@ Text scale:
   :custom ((xref-show-xrefs-function . #'consult-xref)
            (xref-show-definitions-function . #'consult-xref)
            (consult-line-start-from-top . t))
-  :bind (;; C-c bindings (mode-specific-map)
-         ([remap switch-to-buffer] . #'consult-buffer)                 ; C-x b
-         ([remap project-switch-to-buffer] . #'consult-project-buffer) ; C-x p b
-         ([remap find-file-read-only] . #'consult-recent-file)         ; C-x C-r
+  :bind (([remap switch-to-buffer] . #'consult-buffer)
+         ([remap project-switch-to-buffer] . #'consult-project-buffer)
+         ([remap find-file-read-only] . #'consult-recent-file)
 
-         ;; M-b bindings (goto-map)
-         ([remap goto-line] . #'consult-goto-line) ; M-g g
-         ([remap imenu] . #'consult-imenu) ; M-g i
+         ([remap goto-line] . #'consult-goto-line)
+         ([remap imenu] . #'consult-imenu)
          ("M-g f" . #'consult-flymake)
 
-         ;; C-M-s bindings
-         ("C-s" . #'c/consult-line) ; isearch-forward
-         ("C-M-s" . nil) ; isearch-forward-regexp
+         ("C-s" . #'c/consult-line)
+         ("C-M-s" . nil)
          ("C-M-s s" . #'isearch-forward)
          ("C-M-s C-s" . #'isearch-forward-regexp)
          ("C-M-s r" . #'consult-ripgrep)
 
-         ;; minibuffer local bindings
          (minibuffer-local-map
           :package emacs
           ("C-r" . #'consult-history)))
@@ -233,13 +228,14 @@ Text scale:
   :custom ((completion-styles . '(orderless))
            (completion-category-defaults . nil)
            (completion-category-overrides . '((file (styles partial-completion))
-                                              ;; consult-lineでorderless+migemoによるマッチを使う
                                               (consult-location (styles orderless+migemo)))))
   :require orderless
   :config
+  (defconst c/orderless-migemo-min-length 2
+    "migemoを使う最小の入力長。これより短い入力ではmigemoの正規表現が複雑になりすぎる。")
   (defun orderless-migemo (component)
-    "componentが2文字以上であればmigemoでパターンを作って返す"
-    (if (length< component 2) ; 短い文字数でmigemoするとregexpが複雑になりすぎてやばい
+    "COMPONENTが`c/orderless-migemo-min-length'以上の長さであればmigemoでパターンを作って返す。"
+    (if (length< component c/orderless-migemo-min-length)
         component
       (let ((pattern (migemo-get-pattern component)))
         (condition-case nil
@@ -271,14 +267,13 @@ Text scale:
   :custom ((corfu-auto . t)
            (corfu-auto-delay . 0)
            (corfu-auto-prefix . 1)
-           (corfu-popupinfo-delay . nil)) ; manual
+           (corfu-popupinfo-delay . nil))
   :bind ((corfu-map
           ("C-s" . #'corfu-insert-separator))))
 
 (leaf corfu-terminal
   :doc "Corfu popup on terminal."
   :added "2025-04-30"
-  ;; emacs31ではtuiでのchild framesがサポートされたので不要になる
   :emacs< 31
   :ensure t
   :unless (display-graphic-p)
@@ -297,7 +292,7 @@ Text scale:
   :ensure t
   :hook ((go-ts-mode-hook . lsp-deferred)
          (typst-ts-mode-hook . lsp-deferred))
-  :custom (lsp-completion-provider . :none)  ; 補完でcorfuを動かす
+  :custom (lsp-completion-provider . :none)
   :config
   (add-to-list 'lsp-language-id-configuration '(typst-ts-mode . "typst"))
   (lsp-register-client
@@ -326,14 +321,6 @@ Text scale:
   :ensure t
   :global-minor-mode puni-global-mode
   :bind (puni-mode-map
-         ;; default mapping
-         ;; ("C-M-f" . puni-forward-sexp)
-         ;; ("C-M-b" . puni-backward-sexp)
-         ;; ("C-M-a" . puni-beginning-of-sexp)
-         ;; ("C-M-e" . puni-end-of-sexp)
-         ;; ("M-)" . puni-syntactic-forward-punct)
-         ;; ("C-M-u" . backward-up-list)
-         ;; ("C-M-d" . backward-down-list)
          ("C-<right>" . #'puni-slurp-forward)
          ("C-<left>" . #'puni-barf-forward)
          ("M-(" . #'puni-wrap-round)
@@ -374,13 +361,10 @@ Text scale:
   :tag "builtin"
   :global-minor-mode t
   :preface
-  ;; recentfをMRWにする
-  ;; `org-agenda' する度にrecentfのリストが機能しなくなるのがつらい
-  (defun my-recentf-no-track-find-file-hook (&rest r)
-    "`recentf-mode'がファイルを開いたときにも記録してしまうのを止める"
-    (when recentf-mode
-      (remove-hook 'find-file-hook 'recentf-track-opened-file)))
-  (advice-add 'recentf-mode :after #'my-recentf-no-track-find-file-hook))
+  (defun c/org-agenda-file-p (file)
+    "FILEがorgのagendaファイルであればnon-nilを返す。"
+    (and (featurep 'org) (org-agenda-file-p file)))
+  :custom (recentf-exclude . '(c/org-agenda-file-p)))
 
 (leaf mule-cmds
   :doc "commands for multilingual environment."
@@ -472,7 +456,6 @@ Text scale:
 (defun c/skk-jisyo-files (&optional dict-dir)
   "List SKK dictionary files in `dict-dir'."
   (let* ((dict-dir (or dict-dir
-                       ;; home-managerで配置される場所がデフォルト
                        (f-join (getenv "HOME") ".nix-profile/share/skk")))
          (files (directory-files dict-dir t "SKK-JISYO" t)))
     (mapcar
@@ -495,8 +478,6 @@ Text scale:
             (skk-jisyo-code . "utf-8")
             (skk-egg-like-newline . nil)
             (skk-dcomp-activate . t)
-            ;; vimのskkと個人辞書を共有しているため、頻繁に書き込みをしないと競合する。
-            ;; 人間の制約があるため、同時タイミングでの書き込みは発生し得ないので考慮しなくて良い。
             (skk-save-jisyo-instantly . t))
   :init
   (leaf ddskk-posframe
@@ -513,21 +494,16 @@ Text scale:
     (interactive)
     (let ((syntax-info (syntax-ppss)))
       (cond
-       ;; `prog-mode' かつ (コメント内または文字列内) の場合は `skk-mode'
        ((and (derived-mode-p 'prog-mode)
-             (or (nth 4 syntax-info)    ; コメント内
-                 (nth 3 syntax-info)))  ; 文字列内
+             (or (ppss-comment-depth syntax-info)
+                 (ppss-string-terminator syntax-info)))
         (skk-mode 1))
-       ;; `text-mode' を継承している場合、常に `skk-mode'
        ((derived-mode-p 'text-mode)
         (skk-mode 1))
-       ;; `emacs-lisp-mode' では `eval-print-last-sexp'
        ((derived-mode-p 'emacs-lisp-mode)
         (eval-print-last-sexp))
-       ;; org-mode no tag completion
        ((eq major-mode #'minibuffer-mode)
         (skk-mode 1))
-       ;; デフォルト動作: `newline-and-indent'
        (t (newline-and-indent)))))
   (defvar c/C-j-dwim-map (make-sparse-keymap)
     "Smart C-j keymap.")
@@ -708,9 +684,9 @@ Text scale:
 (leaf dashboard
   :doc "A startup screen extracted from Spacemacs"
   :ensure t
+  :disabled t
   :custom ((dashboard-items . '((recents . 10))))
   :config
-  ;; daemonのときはstartupでdashboardを表示しても意味ない
   (dashboard-setup-startup-hook)
   (if (daemonp)
       (setq initial-buffer-choice
@@ -859,5 +835,3 @@ Git gutter:
 ;; Local Variables:
 ;; indent-tabs-mode: nil
 ;; End:
-
-;;; init.el ends here

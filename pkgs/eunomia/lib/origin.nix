@@ -1,5 +1,3 @@
-# Origin path convention: src/<kinddir>/<name>.xml. The kind and the name of an entity come from
-# the path only; `key`, `cc:name` and `level` in the file are optional and must agree with it.
 {
   # Bash function definitions, to be interpolated into the build scripts that loop over the origins
   # (validate, facts, prompts). `eunomia_origin_id <path relative to src>` sets `origin_kind`

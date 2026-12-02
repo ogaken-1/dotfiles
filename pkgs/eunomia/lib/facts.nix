@@ -1,4 +1,3 @@
-# Fact extraction: origin XML (src) -> Souffle facts directory.
 { pkgs }:
 let
   relations = import ./relations.nix;
@@ -45,19 +44,15 @@ in
           : > "$out/$rel.facts"
         done
 
-        # Origins are validated by the shared derivation; no facts come from an invalid one.
         cd ${checkedSrc}
 
         : > "$TMPDIR/all"
-        # NUL-separated so that paths with whitespace survive.
         while IFS= read -r -d ''' f; do
-          # The kind and the name come from the path (src/<kinddir>/<name>.xml).
           eunomia_origin_id "$f" || exit 1
           xsltproc --stringparam file "$f" --stringparam kind "$origin_kind" --stringparam name "$origin_name" \
             ${../xslt/to-facts.xsl} "$f" >> "$TMPDIR/all"
         done < <(find . -type f -name '*.xml' -printf '%P\0' | sort -z)
 
-        # Known names ("<kind>\t<kind>:<name>"): the origins' own `defined` rows and the profile's.
         awk -F '\t' '$1 == "defined" { print $2 "\t" $3 }' "$TMPDIR/all" > "$TMPDIR/known"
         ${
           if extraFacts == null then
@@ -70,9 +65,6 @@ in
             ''
         }
 
-        # Split "<relation>\t<cols>" lines into <relation>.facts. "text" / "attr" lines carry a
-        # text node / attribute value ("<kind>\t<src>\t<file>\t<string>", tabs and newlines already
-        # replaced by spaces): the tool names in them become `mention` rows instead.
         awk -F '\t' -v out="$out" -v rels="${builtins.concatStringsSep " " relations}" \
           -v names=${pkgs.lib.escapeShellArg (builtins.concatStringsSep " " toolNames)} \
           -v ambiguous=${pkgs.lib.escapeShellArg (builtins.concatStringsSep " " ambiguousToolNames)} \
@@ -81,7 +73,6 @@ in
           function mention(src, name, file) {
             print src "\ttool:" name "\t" file >> (out "/mention.facts")
           }
-          # Whether `name` occurs in s with no ASCII alphanumeric or "_" on either side.
           function bounded(s, name,    off, p, start, before) {
             off = 0
             while ((p = index(substr(s, off + 1), name)) > 0) {
@@ -97,12 +88,6 @@ in
           function emit(src, file, kind, name) {
             print src "\t" kind ":" name "\t" file >> (out "/mention.facts")
           }
-          # A usable name is lowercase kebab-case, the convention for skills / agents / commands
-          # ([a-z][a-z0-9_.-]*, so "CLI", "Git" and "2" are not names; leading dots and colons are
-          # dropped), does not follow "_" or "-" and does not end with "." (the end of a sentence).
-          # A plugin skill / agent is "<plugin>:<name>" with both parts of that form: a run with more
-          # colons keeps its last two parts, and a run whose plugin part is not a name ("Note:x")
-          # keeps the part after the last colon.
           function cleanname(run,    nm, rest) {
             nm = run
             sub(/^[.:]+/, "", nm)
@@ -114,11 +99,6 @@ in
             if (nm !~ /^[a-z][a-z0-9_.-]*$/) return ""
             return nm
           }
-          # Skill / agent / command names written in prose:
-          #   <name>スキル / エージェント                always (the name runs back to the previous non-name byte)
-          #   <name>コマンド, <name> skill / agent / command
-          #                                           only a hyphenated or known name (not "the skill", "cat")
-          #   /<name>                                 only a defined command, or (commandsAreSkills) a defined skill
           function scan_names(src, file, s,    j, rest, run, nm, lc, kind, p, off, start, prev, after) {
             for (j = 1; j <= 3; j++) {
               rest = s
@@ -127,13 +107,10 @@ in
                 rest = substr(rest, RSTART + RLENGTH)
                 nm = cleanname(run)
                 if (nm == "") continue
-                # Shell commands ("cat", "find") are written the same way, so a command needs the
-                # same condition as in English.
                 if (jkind[j] == "command" && index(nm, "-") == 0 && !((jkind[j] ":" nm) in known)) continue
                 emit(src, file, jkind[j], nm)
               }
             }
-            # English: matched on a lower-cased copy (same byte length), so the case is ignored.
             lc = tolower(s)
             off = 0
             while (match(substr(lc, off + 1), /[a-z0-9_.:-]+ +(skill|agent|command)([^a-z0-9_-]|$)/)) {
@@ -143,13 +120,11 @@ in
               kind = substr(lc, start + p - 1)
               sub(/^ +/, "", kind)
               sub(/[^a-z].*$/, "", kind)
-              # Continue from the keyword, which can itself be the name of the next pair.
               off = start + p - 1
               nm = cleanname(run)
               if (nm == "") continue
               if (index(nm, "-") > 0 || ((kind ":" nm) in known)) emit(src, file, kind, nm)
             }
-            # Slash command: "/name" or "/<plugin>:name" not glued to a path.
             off = 0
             while (match(substr(s, off + 1), /\/[A-Za-z0-9][A-Za-z0-9_.-]*(:[A-Za-z0-9][A-Za-z0-9_.-]*)?/)) {
               start = off + RSTART
@@ -165,7 +140,6 @@ in
           }
           function scan(kind, src, file, s,    rest, i, k, parts, np) {
             scan_names(src, file, s)
-            # Every mcp__ name is a mention, whatever its context.
             rest = s
             while (match(rest, /mcp__[A-Za-z0-9_-]+/)) {
               mention(src, substr(rest, RSTART, RLENGTH), file)
@@ -198,9 +172,8 @@ in
               if (f[1] == "flag" && f[2] == "commandsAreSkills") cmdskill = 1
             }
             close(knownfile)
-            # With commandsAreSkills every command is also a skill.
             if (cmdskill) {
-              for (k in known) if (k ~ /^command:/) derived["skill:" substr(k, 9)] = 1
+              for (k in known) if (k ~ /^command:/) derived["skill:" substr(k, length("command:") + 1)] = 1
               for (k in derived) known[k] = 1
             }
           }

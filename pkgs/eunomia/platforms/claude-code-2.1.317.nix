@@ -1,5 +1,3 @@
-# Platform profile: facts about Claude Code 2.1.317 that origins do not state.
-# Probed on 2026-11-12 (`claude --version` = 2.1.317).
 {
   claudeCode = "2.1.317";
   probedAt = "2026-11-12";
@@ -48,9 +46,6 @@
     "advisor"
   ];
 
-  # Tool names that are also ordinary English words. In an origin's text they only count as a
-  # mention when written in backticks, and in an attribute value only when a part of the value
-  # (split at "/", "," and whitespace) is exactly the name.
   ambiguousToolNames = [
     "Read"
     "Edit"
@@ -89,7 +84,6 @@
   # "skill:<n>" is a valid reference to them.
   commandsAreSkills = true;
 
-  # Value is the successor tool name; null means no successor.
   removed = {
     TodoWrite = null;
     # Searching is done through Bash (find / grep).
@@ -109,29 +103,29 @@
   mcpNaming = {
     direct = server: tool: "mcp__${server}__${tool}";
     plugin = plugin: server: tool: "mcp__plugin_${plugin}_${server}__${tool}";
-    # claude.ai connectors
     connector = name: tool: "mcp__claude_ai_${name}__${tool}";
   };
 
-  # Context inheritance of built-in agents. null = not measured (treated as inheriting:
-  # a false positive is preferred over a missed conflict).
-  agents = {
-    general-purpose = {
-      userMemory = true;
-      projectMemory = true;
+  # Context inheritance of built-in agents. Plan, claude-code-guide and claude are not measured and
+  # are recorded as inheriting: a false positive is preferred over a missed conflict.
+  agents =
+    let
+      inherits = {
+        userMemory = true;
+        projectMemory = true;
+      };
+    in
+    {
+      general-purpose = inherits;
+      statusline-setup = inherits;
+      Explore = {
+        userMemory = false;
+        projectMemory = false;
+      };
+      Plan = inherits;
+      claude-code-guide = inherits;
+      claude = inherits;
     };
-    statusline-setup = {
-      userMemory = true;
-      projectMemory = true;
-    };
-    Explore = {
-      userMemory = false;
-      projectMemory = false;
-    };
-    Plan = null;
-    claude-code-guide = null;
-    claude = null;
-  };
 
   customAgents = {
     userMemory = true;
