@@ -13,6 +13,10 @@
         <note>以下はpoteto-modeの指示より優先する</note>
         <rule><cc:defeater key="no-duty-commit" defeats="obligation" invoke="tool:Bash(git commit *)">commit</cc:defeater>・<cc:defeater key="no-duty-push" defeats="obligation" invoke="tool:Bash(git push *)">push</cc:defeater>・<cc:defeater key="no-duty-pr" defeats="obligation" invoke="tool:Bash(gh pr create *)">PR作成</cc:defeater>、およびOpening a PR / Shipping / Babysitプレイブックや各プレイブック内のcommit・PRのステップは常に `skip: 外部への提出はユーザーが行う（hookでブロックされる）` として扱う。git addによるステージングまではしてよい。コミットの分け方やメッセージの提案もしない</rule>
       </pstack_overrides>
+      <advisor>
+        <trigger>ユーザーが作業結果に不満・否定・やり直しの意思を示したとき（「違う」「そうじゃない」「まだ直ってない」など、言い回しを問わない）</trigger>
+        <action>弁明や同じ方針での再試行をせず、続ける前に<cc:useTool ref="tool:advisor"/>に相談し、その助言を踏まえて方針を見直す</action>
+      </advisor>
       <task_routing>
         <route trigger="コードレビュー">
           <cc:useSkill ref="skill:code-review"/>

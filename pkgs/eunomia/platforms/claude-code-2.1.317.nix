@@ -43,6 +43,9 @@
     "TaskStop"
     "WebFetch"
     "WebSearch"
+    # Server tool, present only when an advisor model is set (`advisorModel` or `--advisor`).
+    # Confirmed on 2026-12-02.
+    "advisor"
   ];
 
   # Tool names that are also ordinary English words. In an origin's text they only count as a
@@ -58,6 +61,7 @@
     "Monitor"
     "Workflow"
     "Artifact"
+    "advisor"
   ];
 
   # Built-in skills (confirmed in the main session on 2026-11-12).

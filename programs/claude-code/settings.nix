@@ -52,6 +52,8 @@ in
 {
   programs.claude-code.settings = {
     language = "japanese";
+    model = "sonnet";
+    advisorModel = "opus";
     effortLevel = "high";
     autoUpdates = false;
     autoCompactEnabled = true;

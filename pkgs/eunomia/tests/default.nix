@@ -720,7 +720,7 @@ let
   realProfileAmbiguous =
     pkgs.runCommand "eunomia-real-profile-ambiguous" { nativeBuildInputs = [ pkgs.diffutils ]; }
       ''
-        printf '%s\n' Read Edit Write Bash Agent Skill Monitor Workflow Artifact | sort > expected
+        printf '%s\n' Read Edit Write Bash Agent Skill Monitor Workflow Artifact advisor | sort > expected
         printf '%s\n' ${lib.escapeShellArgs realProfile.ambiguousToolNames} | sort > actual
         diff -u expected actual
         ${lib.concatMapStrings (n: ''
