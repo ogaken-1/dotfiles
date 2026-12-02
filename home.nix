@@ -50,6 +50,8 @@ in
       wget
       yq
       bun
+      cloudflared
+      glab
     ];
   };
   xdg.enable = true;
