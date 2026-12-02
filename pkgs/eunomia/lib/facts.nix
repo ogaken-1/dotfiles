@@ -98,12 +98,20 @@ in
             print src "\t" kind ":" name "\t" file >> (out "/mention.facts")
           }
           # A usable name is lowercase kebab-case, the convention for skills / agents / commands
-          # ([a-z][a-z0-9_.-]*, so "CLI", "Git" and "2" are not names; leading dots are dropped), does
-          # not follow "_" or "-" and does not end with "." (the end of a sentence).
-          function cleanname(run,    nm) {
+          # ([a-z][a-z0-9_.-]*, so "CLI", "Git" and "2" are not names; leading dots and colons are
+          # dropped), does not follow "_" or "-" and does not end with "." (the end of a sentence).
+          # A plugin skill / agent is "<plugin>:<name>" with both parts of that form: a run with more
+          # colons keeps its last two parts, and a run whose plugin part is not a name ("Note:x")
+          # keeps the part after the last colon.
+          function cleanname(run,    nm, rest) {
             nm = run
-            sub(/^\.+/, "", nm)
-            if (nm !~ /^[a-z][a-z0-9_.-]*$/ || nm ~ /\.$/) return ""
+            sub(/^[.:]+/, "", nm)
+            if (nm ~ /\.$/) return ""
+            rest = nm
+            while (gsub(/:/, ":", rest) > 1) { nm = substr(nm, index(nm, ":") + 1); rest = nm }
+            if (nm ~ /^[a-z][a-z0-9_.-]*:[a-z][a-z0-9_.-]*$/) return nm
+            sub(/^.*:/, "", nm)
+            if (nm !~ /^[a-z][a-z0-9_.-]*$/) return ""
             return nm
           }
           # Skill / agent / command names written in prose:
@@ -114,7 +122,7 @@ in
           function scan_names(src, file, s,    j, rest, run, nm, lc, kind, p, off, start, prev, after) {
             for (j = 1; j <= 3; j++) {
               rest = s
-              while (match(rest, "[A-Za-z0-9_.-]+" jsuf[j])) {
+              while (match(rest, "[A-Za-z0-9_.:-]+" jsuf[j])) {
                 run = substr(rest, RSTART, RLENGTH - length(jsuf[j]))
                 rest = substr(rest, RSTART + RLENGTH)
                 nm = cleanname(run)
@@ -128,7 +136,7 @@ in
             # English: matched on a lower-cased copy (same byte length), so the case is ignored.
             lc = tolower(s)
             off = 0
-            while (match(substr(lc, off + 1), /[a-z0-9_.-]+ +(skill|agent|command)([^a-z0-9_-]|$)/)) {
+            while (match(substr(lc, off + 1), /[a-z0-9_.:-]+ +(skill|agent|command)([^a-z0-9_-]|$)/)) {
               start = off + RSTART
               p = index(substr(lc, start), " ")
               run = substr(s, start, p - 1)
@@ -141,9 +149,9 @@ in
               if (nm == "") continue
               if (index(nm, "-") > 0 || ((kind ":" nm) in known)) emit(src, file, kind, nm)
             }
-            # Slash command: "/name" not glued to a path.
+            # Slash command: "/name" or "/<plugin>:name" not glued to a path.
             off = 0
-            while (match(substr(s, off + 1), /\/[A-Za-z0-9][A-Za-z0-9_.-]*/)) {
+            while (match(substr(s, off + 1), /\/[A-Za-z0-9][A-Za-z0-9_.-]*(:[A-Za-z0-9][A-Za-z0-9_.-]*)?/)) {
               start = off + RSTART
               nm = substr(s, start + 1, RLENGTH - 1)
               after = substr(s, start + RLENGTH, 1)

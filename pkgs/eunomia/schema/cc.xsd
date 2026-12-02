@@ -26,18 +26,20 @@
     </xs:restriction>
   </xs:simpleType>
 
+  <!-- Skills and agents may come from a plugin: Claude Code names them <plugin>:<name>, so their
+       references allow one "<plugin>:" prefix before the name. Commands and tools do not. -->
   <xs:simpleType name="SkillRef">
-    <xs:restriction base="xs:string"><xs:pattern value="skill:[A-Za-z0-9_.\-]+"/></xs:restriction>
+    <xs:restriction base="xs:string"><xs:pattern value="skill:([A-Za-z0-9_.\-]+:)?[A-Za-z0-9_.\-]+"/></xs:restriction>
   </xs:simpleType>
   <xs:simpleType name="AgentRef">
-    <xs:restriction base="xs:string"><xs:pattern value="agent:[A-Za-z0-9_.\-]+"/></xs:restriction>
+    <xs:restriction base="xs:string"><xs:pattern value="agent:([A-Za-z0-9_.\-]+:)?[A-Za-z0-9_.\-]+"/></xs:restriction>
   </xs:simpleType>
   <xs:simpleType name="ToolRef">
     <xs:restriction base="xs:string"><xs:pattern value="tool:[A-Za-z0-9_.\-]+"/></xs:restriction>
   </xs:simpleType>
   <xs:simpleType name="AnyRef">
     <xs:restriction base="xs:string">
-      <xs:pattern value="(skill|agent|command|tool):[A-Za-z0-9_.\-]+"/>
+      <xs:pattern value="(skill|agent):([A-Za-z0-9_.\-]+:)?[A-Za-z0-9_.\-]+|(command|tool):[A-Za-z0-9_.\-]+"/>
     </xs:restriction>
   </xs:simpleType>
 

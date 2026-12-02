@@ -1,0 +1,6 @@
+agent	agent:pstack:poteto-agent	extra
+flag	commandsAreSkills	claude-code-9.9.9
+scope	scope:skill:plugins	skills/plugins.xml
+skill	skill:plugins	skills/plugins.xml
+skill	skill:pstack:other-mode	extra
+skill	skill:pstack:poteto-mode	extra

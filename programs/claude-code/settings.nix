@@ -94,13 +94,7 @@ in
         "Bash(git ls-tree *)"
         "Bash(git diff-tree *)"
         # Skills: orchestration entrypoints (downstream tools remain permission-gated)
-        "Skill(plan-workflow)"
-        "Skill(impl-workflow)"
-        "Skill(bug)"
-        "Skill(ask)"
-        "Skill(fact-check)"
-        "Skill(investigation-patterns)"
-        "Skill(markdown)"
+        "Skill(pstack:poteto-mode)"
       ];
     };
     statusLine = {
@@ -118,7 +112,7 @@ in
           hooks = [
             {
               type = "command";
-              command = "echo 'EnterPlanModeは使用禁止。/plan-workflow コマンドを使ってください' >&2 && exit 2";
+              command = "echo 'EnterPlanModeは使用禁止。pstack:poteto-mode スキル（Investigation / Feature などのプレイブック）を使ってください' >&2 && exit 2";
             }
           ];
         }

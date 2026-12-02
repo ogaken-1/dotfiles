@@ -266,16 +266,6 @@
     <rule>スコープが分かっている場合はrelative_pathで検索を制限</rule>
     <rule>不確実なシンボル名にはsubstring_matchingを使用</rule>
   </rules>
-  <related_agents>
-    <agent><cc:delegate agent="agent:design"/>: アーキテクチャ分析とパターン発見にSerenaを使用</agent>
-    <agent><cc:delegate agent="agent:code-quality"/>: 複雑性分析とリファクタリングにSerenaを使用</agent>
-    <agent><cc:seeAlso ref="command:bug"/>: 依存関係追跡と影響分析にSerenaを使用</agent>
-    <agent><cc:useSkill ref="skill:impl-workflow"/>: シンボルレベル操作にSerenaを使用</agent>
-    <agent><cc:delegate agent="agent:security"/>: 脆弱性検出とセキュリティパターン分析にSerenaを使用</agent>
-    <agent><cc:delegate agent="agent:database"/>: スキーマ分析とクエリ最適化にSerenaを使用</agent>
-    <agent><cc:delegate agent="agent:performance"/>: パフォーマンスボトルネック特定と最適化にSerenaを使用</agent>
-    <agent><cc:delegate agent="agent:test"/>: テストカバレッジ分析とテスト生成にSerenaを使用</agent>
-  </related_agents>
   <error_escalation>
     <level severity="low">
       <example>完全一致でシンボルが見つからない</example>
@@ -295,7 +285,6 @@
     </level>
   </error_escalation>
   <related_skills>
-    <skill><cc:useSkill ref="skill:investigation-patterns"/>: Serenaツールを使用した調査方法論</skill>
   </related_skills>
   <constraints>
     <must>ファイル全体を読み取る代わりにシンボル操作を使用</must>

@@ -44,12 +44,13 @@ let
     lib.strings.trim (if m == null then rule else builtins.head m);
 
   # `Skill(execute)` -> { kind = "skill"; name = "execute"; }; `Agent(Explore)` -> { kind = "agent"; ... }.
-  # Only an argument that is a plain name is a reference: a wildcard, a colon ("foo:*") or a space
-  # ("foo *") makes it a pattern, which is not checked. Other rules give null.
+  # Only an argument that is a plain name, optionally with one plugin prefix (`Skill(pstack:poteto-mode)`),
+  # is a reference: a wildcard ("foo:*", "*") or a space ("foo *") makes it a pattern, which is not
+  # checked. Other rules give null.
   permissionArgRef =
     rule:
     let
-      m = builtins.match "(Skill|Agent)\\(([A-Za-z0-9][A-Za-z0-9_.-]*)\\)" (lib.strings.trim rule);
+      m = builtins.match "(Skill|Agent)\\((([A-Za-z0-9_.-]+:)?[A-Za-z0-9][A-Za-z0-9_.-]*)\\)" (lib.strings.trim rule);
     in
     if m == null then
       null

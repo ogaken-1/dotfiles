@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<cc:skill xmlns:cc="urn:eunomia:claude-code:v1">
+  <cc:frontMatter>
+    <cc:description>Plugin skill and agent names in prose.</cc:description>
+  </cc:frontMatter>
+  <cc:prompt>
+    <!-- Detected as the plugin name, not as the part after the colon -->
+    <note>pstack:poteto-modeスキルを使う。</note>
+    <note>Delegate to the pstack:poteto-agent agent.</note>
+    <note>Run /pstack:other-mode first.</note>
+    <!-- Detected: an undeclared plugin skill (the name is never looked up for Japanese suffixes) -->
+    <note>pstack:hiddenスキル</note>
+    <!-- Detected: more colons keep the last two parts; a plugin part that is not a name is dropped -->
+    <note>a:pstack:deepスキル</note>
+    <note>Note:feedbackスキル, 例:lookupスキル</note>
+    <!-- Not detected: an undefined slash name with a plugin prefix, and a trailing colon -->
+    <note>Run /pstack:nothing. The x-y: skill list.</note>
+    <!-- Not detected: annotated references -->
+    <note>Use <cc:useSkill ref="skill:pstack:poteto-mode"/>スキル and <cc:delegate agent="agent:pstack:poteto-agent"/>エージェント.</note>
+  </cc:prompt>
+</cc:skill>

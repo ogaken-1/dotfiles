@@ -1,0 +1,185 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<cc:skill xmlns:cc="urn:eunomia:claude-code:v1">
+  <cc:frontMatter>
+    <cc:description>This skill should be used when the user asks to design, implement, or specify a server, web application, admin console, API, or internal business system, to set up or restructure such a project (test tooling, development environment), to design measurement or aggregation features, or to write on-screen text (UI copy). Provides the user's design preferences, covering both the product and the project setup, as criteria to check proposals and implementations against.</cc:description>
+  </cc:frontMatter>
+  <cc:prompt>
+    <skill>
+      <purpose>ユーザーがサーバーを設計・実装するときの好みを、判断基準として提供する。製品の設計だけでなく、プロジェクトの構成（テストの基盤、開発環境など）も対象にする。手続きではない。提案や実装の前に、基準集に照らして確認する。</purpose>
+      <principle>利用者と運用者の負担を減らし、不確かなものを確かに見せないこと。以下の項目はこの原則の例であり、網羅ではない。載っていない事柄も、この原則に照らして判断する。reason のない項目は、好みそのものが基準である。</principle>
+      <criteria name="運用する人の負担を増やさない">
+        <criterion name="配布形態">
+          <rule>配布形態は運用先の現実に合わせる。コンテナ前提にせず、単一の実行ファイルなども検討する。</rule>
+          <reason>運用先にコンテナ基盤があるとは限らない。</reason>
+        </criterion>
+        <criterion name="要求スペック">
+          <rule>サーバーの要求スペックを絞る。重い集計はクライアント側（ブラウザ内の分析 DB など）で処理できないか検討する。</rule>
+          <reason>サーバーを大きくすると、運用先の用意するものが増える。</reason>
+        </criterion>
+        <criterion name="認証情報と外部依存">
+          <rule>管理する認証情報や外部依存を増やさない。通知が Webhook で済むならそれを選ぶ。</rule>
+          <reason>認証情報は、持つだけで管理と更新の手間が生まれる。</reason>
+        </criterion>
+        <criterion name="設定の入力方法">
+          <rule>設定は環境変数ファイルより、画面で入力して DB に保存する形を好む。</rule>
+          <reason>ファイルを手で書く作業とその置き場所の管理を、運用者に求めないため。</reason>
+        </criterion>
+        <criterion name="初回セットアップ">
+          <rule>初回セットアップ画面を用意し、最初にアクセスした人を管理者にする。</rule>
+          <reason>管理者を決めるためだけに、画面以外の手段を用意せずに済む。</reason>
+        </criterion>
+        <criterion name="手入力の削減">
+          <rule>自動で導出できる値は自動で入力する。外部 API から取れる値（例: 単価の定価）は初期値として補完する。</rule>
+          <reason>入力の手間と入力ミスを減らすため。</reason>
+        </criterion>
+        <criterion name="自動更新">
+          <rule>サーバー自身も自動更新の対象に含める。</rule>
+          <reason>更新の手間を運用者に残さないため。</reason>
+        </criterion>
+        <criterion name="更新物の検証">
+          <rule>更新物は署名して検証する。</rule>
+          <reason>検証しない更新は、任意のファイルを実行させる口になる。</reason>
+        </criterion>
+        <criterion name="可観測性">
+          <rule>可観測性は定番の構成にする（ログは console とファイルまたは Loki、メトリクスは Prometheus exporter）。</rule>
+          <reason>運用者が既に知っている仕組みなら、学ぶ負担がない。</reason>
+        </criterion>
+      </criteria>
+      <criteria name="正しさは手作業ではなく仕組みで保つ">
+        <criterion name="マイグレーション">
+          <rule>マイグレーションはツールで管理し、生成物を手で直さない。手作業が残る制約（例: ORM が表現できない DB 機能）は捨て、ずれは CI で検出する。</rule>
+          <reason>手作業が残ると、スキーマと定義のずれが静かに入り込む。</reason>
+        </criterion>
+        <criterion name="出荷物">
+          <rule>出荷するのは CI の成果物だけにする。署名などの工程も CI の中で行い、成果物（署名ファイルなど）はソース管理に入れない。</rule>
+          <reason>成果物は CI の記録に残れば足り、ソース管理に入れても得るものがない。</reason>
+        </criterion>
+      </criteria>
+      <criteria name="プロジェクトの構成">
+        <criterion name="UI の分離">
+          <rule>UI は別パッケージに分け、別の環境（エディタの WebView など）で再利用できる形にする。</rule>
+          <reason>同じ画面を別の環境でも使い回せるため。</reason>
+        </criterion>
+        <criterion name="テーマ">
+          <rule>再利用する UI は、特定のテーマに依存させない。</rule>
+          <reason>テーマに依存すると、埋め込み先の見た目と食い違う。</reason>
+        </criterion>
+        <criterion name="Storybook">
+          <rule>React で組むときは、ほぼ必ず Storybook を採用する。</rule>
+          <reason>データ取得のロジックがコンポーネントに密結合するのを防ぐ圧力になり、コンポーネントの見た目を素早く確かめられるため。</reason>
+        </criterion>
+        <criterion name="コンポーネントテスト">
+          <rule>コンポーネントのテストは Vitest の browser mode などで書く。Storybook は見た目の確認に使い、テストの基盤にはしない。</rule>
+        </criterion>
+        <criterion name="試すための環境">
+          <rule>外部サービスと連携する機能（ログやメトリクスの送り先など）には、手元で試すための compose.yaml を置く。</rule>
+          <reason>連携先を用意する手間なく、誰でも動作を確かめられるため。</reason>
+        </criterion>
+      </criteria>
+      <criteria name="技術の選択">
+        <criterion name="既定の選択">
+          <rule>ここに挙げるライブラリとツールは、新しく選ぶときの第一候補とする。既存のプロジェクトで決まっているものがあれば、それに従う。</rule>
+        </criterion>
+        <criterion name="よく使うツール">
+          <rule>ツールの版の管理は mise、JavaScript のランタイムは Node.js、パッケージマネージャーは pnpm、lint は oxlint、整形は oxfmt、ビルドは Vite を使う。</rule>
+        </criterion>
+        <criterion name="挑戦を続けるプロジェクト">
+          <rule>ライブラリは、新しい設計への移行や挑戦を続けているプロジェクトを好む。この観点で、フルスタックフレームワークは TanStack（Start など）、React の UI コンポーネントライブラリは Chakra UI、ORM とマイグレーションは drizzle-orm を選ぶ。</rule>
+        </criterion>
+        <criterion name="集計">
+          <rule>集計や分析には DuckDB を使う（ブラウザ内なら DuckDB-WASM）。</rule>
+          <reason>サーバーの要求スペックを低く保てるため。</reason>
+        </criterion>
+      </criteria>
+      <criteria name="データの扱い">
+        <criterion name="日時">
+          <rule>保存は UTC、利用者に見せる日時はローカルの時間帯にする。</rule>
+          <reason>保存の形を揃えつつ、読む人にとって自然な表示にするため。</reason>
+        </criterion>
+        <criterion name="不確かな値">
+          <rule>不確かな値を確かなものに見せない。為替換算や推定は避けるか、参考値だと明記する。換算を避けられるなら、通貨ごとに持つなど構造で解決する。</rule>
+          <reason>換算の前提（どの時点のレートで請求されるかなど）をシステムが知りえないなら、出した数字に根拠がない。</reason>
+        </criterion>
+        <criterion name="防御的な上限">
+          <rule>防御的な上限は、書き込み側ではなく読み取り側にかける。上限以下なら確認なしで処理する。</rule>
+          <reason>書き込みを拒むとデータが失われる。読み取り側の上限なら、後から緩められる。</reason>
+        </criterion>
+      </criteria>
+      <criteria name="計測と、計測される人への配慮">
+        <criterion name="本人のデータ">
+          <rule>利用者本人が自分のデータを見られるようにする。</rule>
+          <reason>計測される本人も、自分の集計は見たいはずだから。</reason>
+        </criterion>
+        <criterion name="権限の階層">
+          <rule>見られる範囲は階層にする（管理者は全体、グループ管理者は自分のグループ、利用者は自分のもの）。</rule>
+          <reason>グループ単位の管理をグループ自身に任せられるため。</reason>
+        </criterion>
+        <criterion name="匿名の統計">
+          <rule>他人を含む統計は、匿名の集計なら利用者に見せてよい。</rule>
+          <reason>キャッチアップや、下からの改善提案に役立つため。</reason>
+        </criterion>
+        <criterion name="少人数の保護">
+          <rule>少人数のときに統計を隠すような保護は opt-in にする。</rule>
+          <reason>導入したばかりの時期に、何も見えなくなるのを避けるため。</reason>
+        </criterion>
+        <criterion name="監視する指標">
+          <rule>人を監視する指標（離席など）は取らない。</rule>
+          <reason>監視されていると感じた人が、数字を取り繕うための不自然な行動を取るため。</reason>
+        </criterion>
+        <criterion name="実態を表さない指標">
+          <rule>成功率や受入率のような指標は取らない。</rule>
+          <reason>変更は基本的に受け入れられ、後から直されるので、受入率は実態を表さない。</reason>
+        </criterion>
+        <criterion name="測るもの">
+          <rule>測るのは時間の内訳（ビルド待ち、テスト待ち、AI の応答待ち、人の応答待ちなど）とする。</rule>
+        </criterion>
+        <criterion name="粒度">
+          <rule>網羅できないものは粒度を落として割り切る（例: コマンドはサブコマンドまで記録すれば十分）。</rule>
+          <reason>すべてを網羅することはできない。</reason>
+        </criterion>
+      </criteria>
+      <criteria name="画面の文言">
+        <criterion name="読み手を想定する">
+          <rule>読む人を想定して書く。実装の都合（内部のツール名、処理の手順など）を画面に出さない。</rule>
+          <reason>読み手に関係のない情報は読む負担になる。</reason>
+        </criterion>
+        <criterion name="対処に役立つ情報">
+          <rule>実装寄りの情報でも、読者が自分で対処するのに役立つもの（設定名、エラーコードなど）は残す。</rule>
+          <reason>読者が自分で直せれば、問い合わせが減る。</reason>
+        </criterion>
+        <criterion name="短く、平易に">
+          <rule>短く書く。統計用語は避ける。</rule>
+          <reason>読む手間を減らすため。</reason>
+        </criterion>
+        <criterion name="内部の例外">
+          <rule>内部の例外の文字列は画面に出さず、ログに残す。画面には読者がとれる対処を書く。</rule>
+          <reason>例外の文字列は利用者には読めず、対処の手掛かりにならない。</reason>
+        </criterion>
+        <criterion name="使う側の言葉">
+          <rule>提供側ではなく使う側の言葉で書く。</rule>
+          <reason>画面を読むのは使う側だから。</reason>
+        </criterion>
+        <criterion name="対になる語">
+          <rule>対になる語は対称にそろえる（例: 「AI のターン」と並べるなら「人の待ち」ではなく「人のターン」）。</rule>
+          <reason>対の語がそろっていないと、読み手が意味を読み解く手間が増える。</reason>
+        </criterion>
+        <criterion name="デザインガイドライン">
+          <rule>画面は、使いやすいデザインガイドラインに沿って作る（例: デジタル庁デザインシステム）。公的なものかどうかは問わない。</rule>
+        </criterion>
+        <criterion name="閲覧画面の集約">
+          <rule>閲覧系の画面はダッシュボードに集約し、全員が同じ画面を見て権限で表示を変える。</rule>
+        </criterion>
+      </criteria>
+      <criteria name="設計の割り切り">
+        <criterion name="互換性">
+          <rule>未リリースなら破壊的な変更を歓迎する。互換のための層は作らない。</rule>
+          <reason>まだ使っている人がいない段階では、互換の層は複雑さを増やすだけ。</reason>
+        </criterion>
+        <criterion name="名前の付け方">
+          <rule>名前は何のものか分かるようにする。汎用的すぎる名前（例: credentials.key）は避け、用途が分かる名前（例: secrets-encryption.key）にする。</rule>
+          <reason>名前から用途が分かれば、運用者が中身を調べずに済む。</reason>
+        </criterion>
+      </criteria>
+    </skill>
+  </cc:prompt>
+</cc:skill>

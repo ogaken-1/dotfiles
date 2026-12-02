@@ -1,0 +1,4 @@
+skill	skill:pstack:poteto-mode	extra
+skill	skill:pstack:other-mode	extra
+agent	agent:pstack:poteto-agent	extra
+flag	commandsAreSkills	claude-code-9.9.9

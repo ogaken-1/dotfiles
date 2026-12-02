@@ -729,7 +729,7 @@ let
 
   # The argument of Skill(...) / Agent(...) in permissions.allow is a reference to a skill / agent:
   # an undefined skill is dangling, a defined skill and a built-in agent are not, and an argument
-  # with a wildcard or a colon is not checked.
+  # with a wildcard is not checked (a plugin prefix is part of the name).
   permissionArgsConfig = mkClaudeConfig {
     src = ./mkclaude/permission-args-src;
     platform = realProfile;
@@ -740,6 +740,9 @@ let
       "Skill(bar *)"
       "Agent(Explore)"
       "Agent"
+      # A plugin prefix is part of the name: checked like any other name.
+      "Skill(pstack:ghost)"
+      "Agent(pstack:*)"
     ];
   };
 
@@ -748,7 +751,8 @@ let
       ''
         printf '%s\n' \
           '参照切れ: settings:permissions.allow -> skill:execute (settings, 種別: skill)' \
-          '要約: 参照切れ 1 件、削除済み 0 件、規範の衝突 0 件、未注釈の参照 0 件、設定の不整合 0 件（合計 1 件）' \
+          '参照切れ: settings:permissions.allow -> skill:pstack:ghost (settings, 種別: skill)' \
+          '要約: 参照切れ 2 件、削除済み 0 件、規範の衝突 0 件、未注釈の参照 0 件、設定の不整合 0 件（合計 2 件）' \
           '全文は nix log <drv> か、programs.claude-code.eunomia.refsReport をビルドして見る' \
           > expected
         diff -u expected ${permissionArgsConfig.refsReport}
@@ -1008,6 +1012,87 @@ let
       diff -u expected.summary actual.summary
       touch $out
     '';
+
+  # Skills / agents of a plugin (<plugin>:<name>) are defined only when declared in pluginSkills /
+  # pluginAgents, from the origins and from Skill(...) / Agent(...) in permissions.allow alike. A
+  # declared plugin that programs.claude-code.plugins lacks is a configuration mismatch.
+  pluginHm =
+    extra:
+    evalHm (
+      lib.recursiveUpdate {
+        eunomia = eunomiaOn ./mkclaude/plugin-src;
+        settings.permissions.allow = [
+          "Skill(pstack:poteto-mode)"
+          "Agent(pstack:poteto-agent)"
+          "Skill(pstack:*)" # a pattern: not checked
+        ];
+      } extra
+    );
+
+  pluginDeclared = {
+    plugins.pstack = ./mkclaude/slide-skill;
+    eunomia = {
+      pluginSkills.pstack = [ "poteto-mode" ];
+      pluginAgents.pstack = [ "poteto-agent" ];
+    };
+  };
+
+  hmPluginRefs = pkgs.linkFarm "eunomia-hm-plugin-refs" {
+    declared = pkgs.runCommand "eunomia-hm-plugin-declared" { } ''
+      test ! -s ${(pluginHm pluginDeclared).programs.claude-code.eunomia.refsReport}
+      touch $out
+    '';
+
+    # The list form of plugins names each plugin after the base name of its entry.
+    declaredList = pkgs.runCommand "eunomia-hm-plugin-declared-list" { } ''
+      test ! -s ${
+        (pluginHm (pluginDeclared // { plugins = [ "/nonexistent/pstack" ]; }))
+        .programs.claude-code.eunomia.refsReport
+      }
+      touch $out
+    '';
+
+    # The plugin is installed, but nothing declares which of its skills / agents may be used.
+    undeclared = pkgs.runCommand "eunomia-hm-plugin-undeclared" { nativeBuildInputs = [ pkgs.diffutils ]; } ''
+      printf '%s\n' \
+        '参照切れ: settings:permissions.allow -> agent:pstack:poteto-agent (settings, 種別: agent)' \
+        '参照切れ: settings:permissions.allow -> skill:pstack:poteto-mode (settings, 種別: skill)' \
+        '参照切れ: skill:plugin-user -> agent:pstack:poteto-agent (skills/plugin-user.xml, 種別: agent)' \
+        '参照切れ: skill:plugin-user -> skill:pstack:poteto-mode (skills/plugin-user.xml, 種別: skill)' \
+        '要約: 参照切れ 4 件、削除済み 0 件、規範の衝突 0 件、未注釈の参照 0 件、設定の不整合 0 件（合計 4 件）' \
+        '全文は nix log <drv> か、programs.claude-code.eunomia.refsReport をビルドして見る' \
+        > expected
+      diff -u expected ${
+        (pluginHm { plugins.pstack = ./mkclaude/slide-skill; }).programs.claude-code.eunomia.refsReport
+      }
+      touch $out
+    '';
+
+    # Declared plugins that are not installed: the references still resolve (the declaration is
+    # what counts), and each missing plugin is reported once per option.
+    unknownPlugin = pkgs.runCommand "eunomia-hm-plugin-unknown" { nativeBuildInputs = [ pkgs.diffutils ]; } ''
+      printf '%s\n' \
+        '設定の不整合: pluginAgents.pstack のプラグイン pstack は programs.claude-code.plugins に無い' \
+        '設定の不整合: pluginSkills.ghost のプラグイン ghost は programs.claude-code.plugins に無い' \
+        '設定の不整合: pluginSkills.pstack のプラグイン pstack は programs.claude-code.plugins に無い' \
+        '要約: 参照切れ 0 件、削除済み 0 件、規範の衝突 0 件、未注釈の参照 0 件、設定の不整合 3 件（合計 3 件）' \
+        '全文は nix log <drv> か、programs.claude-code.eunomia.refsReport をビルドして見る' \
+        > expected
+      diff -u expected ${
+        (pluginHm {
+          plugins.other = ./mkclaude/slide-skill;
+          eunomia = {
+            pluginSkills = {
+              pstack = [ "poteto-mode" ];
+              ghost = [ "x" ];
+            };
+            pluginAgents.pstack = [ "poteto-agent" ];
+          };
+        }).programs.claude-code.eunomia.refsReport
+      }
+      touch $out
+    '';
+  };
 in
 {
   inherit
@@ -1047,5 +1132,6 @@ in
     homeManagerUnenforced
     hmExtrasDefined
     hmFindings
+    hmPluginRefs
     ;
 }

@@ -657,14 +657,9 @@ jobs:
 ]]></example>
     </ci_integration>
   </testing>
-  <related_agents>
-    <agent><cc:useSkill ref="skill:impl-workflow"/>: カスタムSourceの実装にこのスキルを使用</agent>
-    <agent><cc:seeAlso ref="command:bug"/>: Source関連のデバッグにこのスキルを使用</agent>
-  </related_agents>
   <related_skills>
     <skill><cc:useSkill ref="skill:context7-usage"/>: LSP仕様やNeovim APIのドキュメント参照</skill>
     <skill><cc:useSkill ref="skill:serena-usage"/>: 既存Source実装のコード分析</skill>
-    <skill><cc:useSkill ref="skill:execution-workflow"/>: Source実装の委任ワークフロー</skill>
   </related_skills>
 </skill>
 </cc:prompt>

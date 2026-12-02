@@ -50,6 +50,39 @@ let
     |> lib.filterAttrs (_: s: (s.enabled or null) != false && (s.disabled or false) != true)
     |> builtins.attrNames;
 
+  # Names of programs.claude-code.plugins. The list form derives each name from the base name of
+  # the entry; this mirrors derivePluginName of the home-manager module (a let binding there).
+  pluginNames =
+    if builtins.isList hm.plugins then
+      map (
+        p: builtins.unsafeDiscardStringContext (lib.strings.sanitizeDerivationName (baseNameOf (toString p)))
+      ) hm.plugins
+    else
+      builtins.attrNames hm.plugins;
+
+  # Skills / agents of plugins are named <plugin>:<name> by Claude Code. Only the declared ones
+  # (pluginSkills / pluginAgents) count as defined: the plugin contents cannot be read without IFD.
+  pluginKinds = {
+    skills = "pluginSkills";
+    agents = "pluginAgents";
+  };
+
+  pluginEntityNames =
+    kind:
+    lib.optionals (pluginKinds ? ${kind}) (
+      cfg.${pluginKinds.${kind}} |> lib.mapAttrsToList (plugin: map (n: "${plugin}:${n}")) |> lib.concatLists
+    );
+
+  unknownPlugins =
+    builtins.attrValues pluginKinds
+    |> lib.concatMap (
+      opt:
+      cfg.${opt}
+      |> builtins.attrNames
+      |> lib.filter (p: !(builtins.elem p pluginNames))
+      |> map (p: "${opt}.${p} のプラグイン ${p} は programs.claude-code.plugins に無い")
+    );
+
   placement = {
     skills = n: "${core.prompts}/skills/${n}";
     agents = n: "${core.prompts}/agents/${n}.md";
@@ -76,9 +109,9 @@ let
     permissionsAllow = hm.settings.permissions.allow or [ ];
     hooks = hm.settings.hooks or { };
     defined = lib.genAttrs kinds (
-      kind: lib.subtractLists srcNames.${kind} (builtins.attrNames hm.${kind})
+      kind: lib.subtractLists srcNames.${kind} (builtins.attrNames hm.${kind}) ++ pluginEntityNames kind
     );
-    findings = collisions;
+    findings = collisions ++ unknownPlugins;
   };
 in
 {
@@ -93,6 +126,20 @@ in
     platform = lib.mkOption {
       type = lib.types.enum (builtins.attrNames eunomia.platforms);
       description = "Platform profile (pkgs/eunomia/platforms/<name>.nix) the origins are checked against.";
+    };
+
+    pluginSkills = lib.mkOption {
+      type = lib.types.attrsOf (lib.types.listOf lib.types.str);
+      default = { };
+      example = { pstack = [ "poteto-mode" ]; };
+      description = "Plugin name -> the skills of that plugin that origins may refer to. Each becomes the defined skill <plugin>:<skill>; a plugin name missing from programs.claude-code.plugins is reported by the refs check.";
+    };
+
+    pluginAgents = lib.mkOption {
+      type = lib.types.attrsOf (lib.types.listOf lib.types.str);
+      default = { };
+      example = { pstack = [ "poteto-agent" ]; };
+      description = "Plugin name -> the agents of that plugin that origins may refer to. Each becomes the defined agent <plugin>:<agent>; a plugin name missing from programs.claude-code.plugins is reported by the refs check.";
     };
 
     enforceChecks = lib.mkOption {

@@ -1,0 +1,2 @@
+skill:plugins	agent	agent:pstack:poteto-agent	skills/plugins.xml
+skill:plugins	skill	skill:pstack:poteto-mode	skills/plugins.xml

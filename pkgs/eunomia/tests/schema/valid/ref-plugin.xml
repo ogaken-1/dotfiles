@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Skills and agents of a plugin are referred to as <kind>:<plugin>:<name>. -->
+<cc:agent xmlns:cc="urn:eunomia:claude-code:v1">
+  <cc:frontMatter>
+    <cc:description>Refers to plugin skills and agents.</cc:description>
+    <cc:skills><cc:item ref="skill:pstack:poteto-mode"/></cc:skills>
+  </cc:frontMatter>
+  <cc:prompt>
+    <rule>Use <cc:useSkill ref="skill:pstack:poteto-mode"/>.</rule>
+    <rule>Delegate to <cc:delegate agent="agent:pstack:poteto-agent"/>.</rule>
+    <rule>See <cc:seeAlso ref="skill:pstack:poteto-mode"/> and <cc:seeAlso ref="agent:pstack:poteto-agent"/>.</rule>
+    <rule><cc:obligation key="use-poteto" actor="agent:pstack:poteto-agent" invoke="skill:pstack:poteto-mode">Use it.</cc:obligation></rule>
+  </cc:prompt>
+</cc:agent>

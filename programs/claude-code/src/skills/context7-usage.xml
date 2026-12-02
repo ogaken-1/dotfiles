@@ -205,15 +205,8 @@
       <action>操作をブロックし、明示的なユーザー確認を要求</action>
     </level>
   </error_escalation>
-  <related_agents>
-    <agent><cc:delegate agent="agent:design"/>: アーキテクチャドキュメントとAPI設計にContext7を使用</agent>
-    <agent><cc:useSkill ref="skill:impl-workflow"/>: 実装前に最新のライブラリパターンを確認するためにContext7を使用</agent>
-    <agent><cc:seeAlso ref="command:bug"/>: 既知の問題とマイグレーションガイドを確認するためにContext7を使用</agent>
-    <agent><cc:seeAlso ref="command:ask"/>: ライブラリ固有の質問に回答するためにContext7を使用</agent>
-  </related_agents>
   <related_skills>
     <skill><cc:useSkill ref="skill:serena-usage"/>: コードベース検証ワークフローでContext7と組み合わせる</skill>
-    <skill><cc:useSkill ref="skill:investigation-patterns"/>: ドキュメント調査にContext7を使用</skill>
   </related_skills>
   <constraints>
     <must>ドキュメント取得前にライブラリIDを確認</must>

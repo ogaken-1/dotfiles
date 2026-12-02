@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<cc:skill xmlns:cc="urn:eunomia:claude-code:v1">
+  <cc:frontMatter>
+    <cc:description>Refers to a skill and an agent of the pstack plugin.</cc:description>
+  </cc:frontMatter>
+  <cc:prompt>
+    <purpose>Use <cc:useSkill ref="skill:pstack:poteto-mode"/> and delegate to <cc:delegate agent="agent:pstack:poteto-agent"/>.</purpose>
+  </cc:prompt>
+</cc:skill>

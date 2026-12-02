@@ -127,7 +127,7 @@ src/<kinddir>/<name>.xml ─ パス規約 + xmllint --schema cc.xsd + check-orig
 | `cc:override` | `over` と `under`（どちらも `<entity key>#<norm key>`） |
 | `cc:literal` | 中身をそのまま出力し、未注釈の参照の検査から除外する（§未注釈の参照）。中身はテキストと名前空間なしの要素だけで、cc 要素は置けない。`cc:prompt` と規範要素の中に置ける |
 
-- 参照の値は `<kind>:<name>` の単一値（kind は `skill | agent | command | tool`。`seeAlso` は 4 種すべて可）。カンマ区切りの複数値は XSD で拒否する。複数あるときは要素を並べる。
+- 参照の値は `<kind>:<name>` の単一値（kind は `skill | agent | command | tool`。`seeAlso` は 4 種すべて可）。プラグインのスキル・エージェントは Claude Code では `<plugin>:<name>` と呼ぶので、skill と agent に限って name に `<plugin>:` の接頭辞を 1 つだけ付けられる（`skill:pstack:poteto-mode`、`agent:pstack:poteto-agent`。`cc:useSkill` / `cc:delegate` / `cc:seeAlso` / front-matter の `skills` / 規範の `invoke` と `actor`）。定義済みになるのは `pluginSkills` / `pluginAgents` で宣言したものだけ（§Nix API）。command と tool には付けられない（§既知の制約）。カンマ区切りの複数値は XSD で拒否する。複数あるときは要素を並べる。
 - front-matter の `skills` / `tools` / `disallowedTools` は `<cc:item ref="…"/>` を並べる（ref として抽出される）。値に改行は含められない。
 - `cc:prompt` の中の cc 要素（規範・参照・override）は名前空間なしの要素の深くにも置ける。深い位置の未宣言の cc 要素など XSD で見えない誤りは to-facts.xsl が検出して失敗する（§XSD の限界）。
 
@@ -225,7 +225,9 @@ mention(Src, Name, File)          # 原本。印なしで書かれたツール�
 |---|---|---|
 | `<name>スキル` / `<name>エージェント` | skill / agent | 常に。name の直前が ASCII の英数字・`_`・`-` でないこと（英数字が続く場合は、その連なり全体が name になる。`xfeedbackスキル` は `skill:xfeedback`。`_x` `-x` で始まるものは拾わない） |
 | `<name>コマンド`、`<name> skill` / `<name> agent` / `<name> command`（英語。単語境界、キーワードは大文字小文字を区別しない） | 同上（`<name>コマンド` は command） | 日本語の `<name>コマンド` も英語と同じ条件（`catコマンド` `findコマンド` のようにシェルのコマンドを指す書き方を拾わないため）。name に `-` を含む、name が src で定義されている、またはプロファイルで定義されている（組み込みスキル・組み込みエージェント）とき。`the skill` や `sub agent` のような一般的な語は拾わない。name 末尾が `.` のもの（文末）も拾わない |
-| `/<name>`（スラッシュコマンド） | command（`command:<name>` が src で定義されているとき）、skill（`commandsAreSkills` が true で `skill:<name>` が定義されているとき） | その定義があるときだけ。`/tmp` のようなパスや、直前が英数字・`/`・`.`・`~` のもの（`src/ask`）、直後が `/` のものは拾わない |
+| `/<name>`、`/<plugin>:<name>`（スラッシュコマンド） | command（`command:<name>` が src で定義されているとき）、skill（`commandsAreSkills` が true で `skill:<name>` が定義されているとき） | その定義があるときだけ。`/tmp` のようなパスや、直前が英数字・`/`・`.`・`~` のもの（`src/ask`）、直後が `/` のものは拾わない |
+
+プラグインのスキル・エージェントの名前（`<plugin>:<name>`）: 名前の連なりは `:` を含めて取り、`<plugin>:<name>` の両方が上の name の形なら `skill:<plugin>:<name>` などとして検出する（`pstack:poteto-modeスキル` は `skill:pstack:poteto-mode` で、`skill:poteto-mode` ではない）。`:` が 2 つ以上あれば最後の 2 つの部分を取り（`a:pstack:deepスキル` は `skill:pstack:deep`）、プラグイン部分が name の形でなければ最後の `:` の後ろだけを name にする（`Note:feedbackスキル`、`例:lookupスキル` は `skill:feedback`、`skill:lookup`）。末尾が `:` のもの（`x-y: skill`）は拾わない。`/<plugin>:<name>` は、ほかの `/<name>` と同じくその名前が定義されているときだけ検出する。
 
 直し方は、ツール名と同じく印を付けるか `cc:literal` で囲むかの 2 通り。印は `cc:useSkill`（skill）、`cc:delegate`（agent）、`cc:seeAlso`（どの kind でも）。日本語の書き方は名前の部分だけを置き換えればよく、生成されるテキストは変わらない。
 
@@ -241,7 +243,7 @@ mention(Src, Name, File)          # 原本。印なしで書かれたツール�
 
 `/ask` のようなスラッシュ表記は、`/<cc:seeAlso ref="command:ask"/>` のように名前部分だけを置き換えるか、`<cc:literal>/ask</cc:literal>` にする。
 
-`permissions.allow` の `Skill(<x>)` / `Agent(<x>)` の引数は、未注釈の参照とは別に、skill / agent への参照（参照元は `settings:permissions.allow`）として検査する（§Nix API の `permissionsAllow`）。
+`permissions.allow` の `Skill(<x>)` / `Agent(<x>)` の引数は、未注釈の参照とは別に、skill / agent への参照（参照元は `settings:permissions.allow`）として検査する（§Nix API の `permissionsAllow`）。`Skill(pstack:poteto-mode)` のようなプラグイン接頭辞つきの名前も検査する。
 
 ## 失敗時の表示
 
@@ -296,6 +298,8 @@ Claude Code の仕様に依存する事実を 1 版 1 ファイル（`platforms/
 | `enable` | eunomia を有効にする |
 | `src` | 必須。原本 XML のディレクトリ。`memory/user.xml` があれば、生成した `memory/user.md` を `<configDir>/CLAUDE.md` に置く。無ければ CLAUDE.md を触らない。project 用の memory（`memory/project.xml`）は生成するが配置しない |
 | `platform` | 必須。プロファイル名（`platforms/` のファイル名。`"claude-code-2.1.317"` など）。知らない名前は評価時に有効な名前の一覧つきでエラー |
+| `pluginSkills` | 既定 `{ }`。型は `attrsOf (listOf str)`。プラグイン名 → そのプラグインのスキルのうち、原本と設定から参照してよいもの（`{ pstack = [ "poteto-mode" ]; }`）。各要素は skill `<plugin>:<skill>`（`skill:pstack:poteto-mode`）として定義済みになる。プラグインの中身は読まないので、実在するかは検査しない。`disable-model-invocation: true` のスキルはモデルから呼べないので、呼べるもの（パッチしたものなど）だけを書く想定 |
+| `pluginAgents` | 既定 `{ }`。`pluginSkills` のエージェント版（`{ pstack = [ "poteto-agent" ]; }` で agent `pstack:poteto-agent` が定義済みになる） |
 | `enforceChecks` | 既定 `true`。§配置と検査 |
 | `checks`（読み取り専用） | `{ schema; prompts; refs; }`。§検査一覧 |
 | `refsReport`（読み取り専用） | 失敗時の表示形式の報告（問題がなければ空）。検査の指摘があっても、この derivation 自体は失敗しない。ただし原本の検証（`schema`）が失敗しているときは、事実が作れないのでビルドできない |
@@ -307,9 +311,10 @@ Claude Code の仕様に依存する事実を 1 版 1 ファイル（`platforms/
 | 許可ルール | `programs.claude-code.settings.permissions.allow`。ツール部分（`Bash(git status *)` なら `Bash`）を ref として検査する。`Skill(<x>)` の引数は skill への参照、`Agent(<x>)` の引数は agent への参照としても検査する（`Skill(execute)` で `execute` が未定義なら `broken_ref`。`Agent(Explore)` は組み込みエージェントなので通る）。引数が名前（`[A-Za-z0-9][A-Za-z0-9_.-]*`）全体でなければ（`Skill(foo:*)`、`Skill(foo *)` など）検査しない |
 | フック | `programs.claude-code.settings.hooks`。`matcher`（`\|` 区切り）を ref として検査する |
 | MCP サーバ | `programs.claude-code.mcpServers`（`enableMcpIntegration` と `programs.mcp.enable` が両方 true なら `programs.mcp.servers` も）のうち無効でないもの。サーバごとに接頭辞 `mcp__plugin_hm_<server>__` を宣言し、その接頭辞で始まるツール名をすべて定義済みとする（ツール名は実行時の `tools/list` でしか分からないので、サーバ単位で検査する）。`hm` は home-manager の claude-code モジュールが合成するプラグインの名前で、モジュール内の let 束縛なので設定からは読めず、`hm-module.nix` に同じ値を書いている |
-| 原本の外のスキル・エージェント・コマンド | `programs.claude-code.{skills,agents,commands}` の名前から src 由来の名前を除いたもの。どのモジュールが置いたものでも定義済みになる。プラグイン（`programs.claude-code.plugins`）の中身は IFD なしでは読めないので数えない |
+| 原本の外のスキル・エージェント・コマンド | `programs.claude-code.{skills,agents,commands}` の名前から src 由来の名前を除いたもの。どのモジュールが置いたものでも定義済みになる |
+| プラグイン | `programs.claude-code.plugins` の名前（attrset なら属性名、リスト形式なら home-manager と同じく各要素のベース名）。中身（スキル・エージェント）は IFD なしでは読めないので、定義済みにするのは `pluginSkills` / `pluginAgents` で宣言した `<plugin>:<name>` だけ。プラグイン名は宣言の照合だけに使う |
 
-中核の `lib/default.nix` の `mkClaudeConfig` は home-manager を知らない純粋な関数で、モジュールとテストが使う。引数は `src` `platform` `mcp`（`{ <server> = { plugin = "hm"; }; }`。接頭辞は `mcp__plugin_hm_<server>__`。`{ connector = true; }` なら `mcp__claude_ai_<server>__`、`{ }` なら `mcp__<server>__`）`permissionsAllow` `hooks` `defined`（`{ skills = [ … ]; agents = [ … ]; commands = [ … ]; }`）`findings`（文字列のリスト。`設定の不整合` として報告し数える）`extraFrontMatter`。返り値は `{ prompts; facts; refsReport; checks; }`。
+中核の `lib/default.nix` の `mkClaudeConfig` は home-manager を知らない純粋な関数で、モジュールとテストが使う。引数は `src` `platform` `mcp`（`{ <server> = { plugin = "hm"; }; }`。接頭辞は `mcp__plugin_hm_<server>__`。`{ connector = true; }` なら `mcp__claude_ai_<server>__`、`{ }` なら `mcp__<server>__`）`permissionsAllow` `hooks` `defined`（`{ skills = [ … ]; agents = [ … ]; commands = [ … ]; }`。プラグインのものは `"pstack:poteto-mode"` のように `<plugin>:<name>` で書く。モジュールは `pluginSkills` / `pluginAgents` をここに足す）`findings`（文字列のリスト。`設定の不整合` として報告し数える）`extraFrontMatter`。返り値は `{ prompts; facts; refsReport; checks; }`。
 
 ### 配置と検査
 
@@ -324,6 +329,7 @@ src の `<kinddir>/<name>.xml` を `builtins.readDir` で列挙し（IFD なし�
 `設定の不整合` として報告するもの:
 
 - src の名前を、ほかのモジュールも `skills` / `agents` / `commands` に定義しているもの。文字列の定義どうしは `either lines path` が連結して衝突にならないので、マージ後の値がモジュールの置いた値と違うかで見つける（パスリテラルとの衝突は home-manager の型が評価時に止める）。
+- `pluginSkills` / `pluginAgents` に書いたプラグイン名が `programs.claude-code.plugins` に無いもの（`pluginSkills.ghost のプラグイン ghost は programs.claude-code.plugins に無い`）。宣言した名前は定義済みのまま（参照切れは出さない）で、不整合は option とプラグインの組ごとに 1 件。
 
 home-manager の `programs.claude-code.memory.source` は廃止され `context` になった。`context` は Nix のパスリテラルのときだけ source として扱われ、ストアパスの文字列を渡すと本文として書かれる。そのためモジュールは `home.file` で CLAUDE.md を置く。
 
@@ -343,7 +349,7 @@ home-manager の `programs.claude-code.memory.source` は廃止され `context` 
 |---|---|
 | `eunomia-rules` | `tests/fixtures/<case>/*.facts` を `checks.dl` で評価し、`tests/expected/<case>/*.csv` と比較（衝突・override 解決・削除済み・エージェント継承・未注釈の参照・MCP サーバの接頭辞など）。空になる facts / csv は置かなくてよい |
 | `eunomia-schema` | `tests/schema/valid/*.xml` は valid、`invalid/*.xml` は invalid |
-| `eunomia-facts` | `tests/facts/<case>` の原本から抽出した事実を期待値と比較（`unannotated` はツール名、`unannotated-names` はスキル・エージェント・コマンド名の未注釈の参照の検出・非検出の網羅。`profile/` があれば手書きのプロファイル事実として渡す） |
+| `eunomia-facts` | `tests/facts/<case>` の原本から抽出した事実を期待値と比較（`unannotated` はツール名、`unannotated-names` はスキル・エージェント・コマンド名の未注釈の参照の検出・非検出の網羅。`plugin-names` はプラグイン接頭辞つきの名前。`profile/` があれば手書きのプロファイル事実として渡す） |
 | `eunomia-factsErrors` | XSD は通るが to-facts.xsl が拒否すべき原本（`xsl-*.xml`。kind / name は `--stringparam` で渡す）と、XSD が拒否すべき原本（`schema-*.xml`） |
 | `eunomia-originErrors` | `tests/origin-errors/<case>` の原本が `validateOrigins` で失敗し、食い違ったファイルと内容が表示される（key / cc:name / level / ルート要素とパスの食い違い、深い階層、未知の kinddir、kinddir なし、不正な name、不正な memory の name） |
 | `eunomia-deriveFromPath` | key・`cc:name`・`level` をすべて省略した原本（`tests/derive/omitted-src`）の facts と生成物が、書いた原本（`full-src`）と一致する |
@@ -364,6 +370,7 @@ home-manager の `programs.claude-code.memory.source` は廃止され `context` 
 | `eunomia-homeManagerUnenforced` | 同じ壊れた原本でも `enforceChecks = false` なら `home.checks` が空で、配置（home-files）がビルドできる |
 | `eunomia-hmExtrasDefined` | ほかのモジュールが置いたスキル・エージェント・コマンドが定義済みになる。`memory/user.xml` が無ければ CLAUDE.md を置かない |
 | `eunomia-hmFindings` | `mcpServers` のサーバの接頭辞を持つツールは定義済みで、無効なサーバと未宣言のサーバの接頭辞は参照切れになる。src の名前とほかのモジュールの定義の衝突が `設定の不整合` として報告される |
+| `eunomia-hmPluginRefs` | `pluginSkills` / `pluginAgents` で宣言したプラグインのスキル・エージェントへの参照（原本と `Skill(pstack:x)` / `Agent(pstack:x)`）が通る（`plugins` が attrset でもリストでも）/ 宣言しなければ参照切れになる / `plugins` に無いプラグイン名を宣言すると `設定の不整合` になる |
 
 ## 既知の制約
 
@@ -376,7 +383,9 @@ home-manager の `programs.claude-code.memory.source` は廃止され `context` 
 - **スキル・エージェント・コマンド名の検出は小文字の名前だけ**: `<name>スキル` などの日本語と `<name> skill` などの英語のパターンは、name が `[a-z][a-z0-9_.-]*`（小文字の英字で始まり、大文字を含まない。慣例の kebab-case）のものだけを検出する。`CLIコマンド` `Gitコマンド` `2エージェント` のような語の誤検出を避けるためで、`lintコマンド` は検出される。大文字を含む名前（組み込みエージェントの `Explore` `Plan` など）はこれらのパターンでは検出されず、印を付けるかどうかは書き手に任される（`/<name>` のパターンは定義済みの名前だけを見るので影響を受けない）。
 - **XSD の限界**: `cc:prompt` の中は `xs:any`（`##local`、lax）なので、深い位置にある未宣言の cc 要素は XSD では検出できず、to-facts.xsl が検出して失敗する。パスとの食い違い（ルート要素、`key`、`cc:name`、`level`）は XSD では書けないので、`check-origin.xsl` が検査する（`validateOrigins` が呼ぶ）。ファイル内の override の keyref は実現していない（書式の検査のみ。解決は Soufflé 側にもない）。
 - **MCP のツール名は検査しない**: MCP サーバのツール名は実行時の `tools/list` でしか分からないので、`mcp__` の名前はサーバの接頭辞が宣言されているかだけを見る。宣言されたサーバの存在しないツール名（`mcp__plugin_hm_serena__typo`）は検出しない。
-- **検査しないもの**: `permissionsAllow` のワイルドカード（`*` を含むもの）とサーバ単位の許可（`mcp__<server>`）。`Skill(<x>)` / `Agent(<x>)` の引数のうち、名前として解釈できないもの（`*`、スペース、コロンを含む `Skill(foo:*)` など）。`PreToolUse` / `PostToolUse` / `PostToolUseFailure` / `PermissionRequest` 以外のフックの matcher。名前として解釈できない matcher（正規表現など）。
+- **検査しないもの**: `permissionsAllow` のワイルドカード（`*` を含むもの）とサーバ単位の許可（`mcp__<server>`）。`Skill(<x>)` / `Agent(<x>)` の引数のうち、名前（プラグイン接頭辞を 1 つまで含む `[A-Za-z0-9_.-]+:` + `[A-Za-z0-9][A-Za-z0-9_.-]*`）として解釈できないもの（`*` やスペースを含む `Skill(foo:*)` `Skill(foo *)` など）。`PreToolUse` / `PostToolUse` / `PostToolUseFailure` / `PermissionRequest` 以外のフックの matcher。名前として解釈できない matcher（正規表現など）。
+- **プラグインの中身は検査しない**: `pluginSkills` / `pluginAgents` に書いた名前がプラグインに実在するか、`disable-model-invocation` が付いていないかは見ない（プラグインのファイルを読むには IFD が要る）。プラグイン名は `programs.claude-code.plugins` の属性名で照合するが、Claude Code が `<plugin>:` に使うのはプラグインの manifest（`.claude-plugin/plugin.json`）の `name` なので、属性名と manifest の `name` が違うプラグインは正しく照合できない（同じ名前にすること）。
+- **プラグインのコマンドは扱わない**: 参照の `<plugin>:` 接頭辞は skill と agent だけ。プラグインのコマンドは `commandsAreSkills` の版ではスキルとして呼べるので `pluginSkills` に書けば足り、`command:<plugin>:<name>` を別に持つ利点がない。tool の名前にはプラグインの接頭辞の書式がない（MCP のツールは `mcp__plugin_<plugin>_<server>__<tool>`）。
 - プロファイルの正しさは人手の更新に依存する。
 
 ## 計画中（未実装）

@@ -1,0 +1,7 @@
+skill:plugins	agent:pstack:poteto-agent	skills/plugins.xml
+skill:plugins	skill:feedback	skills/plugins.xml
+skill:plugins	skill:lookup	skills/plugins.xml
+skill:plugins	skill:pstack:deep	skills/plugins.xml
+skill:plugins	skill:pstack:hidden	skills/plugins.xml
+skill:plugins	skill:pstack:other-mode	skills/plugins.xml
+skill:plugins	skill:pstack:poteto-mode	skills/plugins.xml
