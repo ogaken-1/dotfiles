@@ -232,6 +232,41 @@ let
       touch $out
     '';
 
+  # Every origin under tests/ that renders must render the same body and front-matter after
+  # `xmllint --format`. Most fixtures are not formatted, so they exercise the layouts it rewrites.
+  promptsFormatInvariant =
+    pkgs.runCommand "eunomia-prompts-format-invariant"
+      {
+        nativeBuildInputs = [
+          pkgs.libxml2
+          pkgs.libxslt
+          pkgs.findutils
+        ];
+      }
+      ''
+        status=0
+        compared=0
+        while IFS= read -r -d ''' f; do
+          for xsl in ${../xslt/to-prompt.xsl} ${../xslt/to-frontmatter.xsl}; do
+            xsltproc --stringparam name x "$xsl" "$f" > original 2> /dev/null || continue
+            XMLLINT_INDENT='  ' xmllint --format "$f" > formatted.xml
+            if ! xsltproc --stringparam name x "$xsl" formatted.xml > reformatted; then
+              echo "FAIL: $f renders only before formatting ($(basename "$xsl"))" >&2
+              status=1
+            elif ! cmp -s original reformatted; then
+              echo "FAIL: $f renders differently after formatting ($(basename "$xsl"))" >&2
+              diff -u original reformatted >&2 || true
+              status=1
+            fi
+            compared=$((compared + 1))
+          done
+        done < <(find ${./.} -type f -name '*.xml' -print0)
+        echo "compared $compared renderings" >&2
+        [ "$compared" -gt 100 ] || { echo "FAIL: too few renderings compared" >&2; exit 1; }
+        [ "$status" -eq 0 ] || exit 1
+        touch $out
+      '';
+
   # Runs the build script of a runCommand derivation directly and expects a non-zero exit whose
   # stderr contains `pattern` (a failing build cannot be an expectation by itself).
   expectBuildFailure =
@@ -1102,6 +1137,7 @@ in
     factsErrors
     e2e
     prompts
+    promptsFormatInvariant
     promptsQuoting
     promptsDuplicateKey
     yamlRoundTrip

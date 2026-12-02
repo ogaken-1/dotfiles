@@ -3,201 +3,191 @@
   <cc:frontMatter>
     <cc:description>This skill should be used when the user asks to design, implement, or review a dashboard, a KPI or metrics screen, or any read-only view that contains charts or graphs. Provides guidelines on purpose and audience, information selection, layout, chart choice, color, chart design, accessibility, and a post-implementation checklist.</cc:description>
   </cc:frontMatter>
-  <cc:prompt><skill>
-  <purpose>ダッシュボードを設計・実装・レビューするときの指針。デジタル庁「ダッシュボードデザインの実践ガイドブック」（2026年3月31日 正式版）をもとにしている。対象は主に「提示型」（現状を基準と比べ、異常に素早く気づき、行動の要否を判断するためのもの）。「探索型」（詳細の分析、複雑な操作）は中心ではない。データの準備・クレンジングは対象外。各項目の source 属性は出典の節番号。</purpose>
-  <attribution>「ダッシュボードデザインの実践ガイドブック」（デジタル庁）（https://www.digital.go.jp/resources/dashboard-guidebook）を加工して作成</attribution>
-
-  <criteria name="作る前に: 目的と利用者">
-    <criterion name="5W1H で書き出す" source="2.1">
-      <rule>Why: 最上位の目的と、見る理由。</rule>
-      <rule>What / so What: 知るべき情報、必要なデータの種類、見た後の判断や行動。</rule>
-      <rule>Who / When / Where: 見る人の立場・業務・リテラシー、見るタイミングと頻度、場所、媒体・デバイス。</rule>
-      <rule>How: 機能、データ項目、更新頻度。</rule>
-      <rule>「最上位の目的」と「見る目的」はあまり変えない。「内容（How）」はプロトタイプを通じて柔軟に変える。</rule>
-    </criterion>
-    <criterion name="ダッシュボードが適切か確かめる" source="2.2">
-      <rule>ダッシュボードが適切な手段でない場合もある（情報の種類が多すぎる、内容が複雑すぎる、定期的に見る必要がない）。大量データの羅列には向かない。</rule>
-      <rule>データの制約（欠損、更新頻度不足、分解能不足、指標同士が比較できない）を回避できるか確かめる。</rule>
-    </criterion>
-  </criteria>
-
-  <criteria name="載せる情報">
-    <criterion name="目的に則する" source="3.2">
-      <rule>目的に当てはまらない情報はできる限り除く。</rule>
-    </criterion>
-    <criterion name="分解できる" source="3.2">
-      <rule>見る角度に必要な粒度を最小単位にし、全体から部分へ分割できるようにする。</rule>
-    </criterion>
-    <criterion name="違いに気づける" source="3.2">
-      <rule>突出したデータ、時系列の変化の時期と傾向に気づけるようにする。</rule>
-    </criterion>
-    <criterion name="鮮度が高い" source="3.2">
-      <rule>利用できる最新のデータを反映し、定期的に更新する仕組みを作る。</rule>
-    </criterion>
-  </criteria>
-
-  <criteria name="設計の原則">
-    <criterion name="構造を伝える" source="3.3">
-      <rule>全体から部分への階層を示す。まず全体、次に詳細へたどり着ける導線にする。</rule>
-    </criterion>
-    <criterion name="適切な情報量" source="3.3">
-      <rule>情報が多すぎて、継続して使う意欲を削がないようにする。</rule>
-    </criterion>
-    <criterion name="複雑な操作を要求しない" source="3.3">
-      <rule>操作なし、または少ない操作で必要な情報が得られるようにする。</rule>
-    </criterion>
-    <criterion name="比較対象を提供する" source="3.3">
-      <rule>単体で判断しにくい数量には、目標値・平均値・前年値を並べるか、前年比で表す。</rule>
-    </criterion>
-    <criterion name="骨格を先に決める" source="3.3">
-      <rule>骨格（レイアウト）を先に決め、表層（文言・色・形・グラフ表現）は後で詰める。モックアップの数値はダミーでよい。</rule>
-    </criterion>
-  </criteria>
-
-  <criteria name="レイアウト">
-    <criterion name="優先度に応じた配置" source="3.3">
-      <rule>優先度に応じて、目立たせ方・大きさ・順番を決める。情報が多ければページを分け、ナビゲーションを設計する。</rule>
-    </criterion>
-    <criterion name="視線に沿って並べる" source="3.4">
-      <rule>視線に沿って「全体 → 部分」に並べる。左上で全体を端的に示し、右下に最も詳細な情報を置く。上→下、左→右でもよい。</rule>
-      <rule>背景色に差をつけ、全体を示す領域が最も目を引くようにする。</rule>
-    </criterion>
-    <criterion name="フィルターの位置" source="3.4">
-      <rule>フィルターは原則として画面の上部か左部に置く。影響を受ける情報はその下か右に置き、関係が分かるようにする。</rule>
-    </criterion>
-    <criterion name="グリッド" source="3.4, 5.2">
-      <rule>要素はグリッドに沿って配置する（ガイドのテンプレートは 16:9 の画面を縦横 2〜6 分割）。</rule>
-    </criterion>
-  </criteria>
-
-  <criteria name="グラフの選び方">
-    <criterion name="何で示すか" source="4.2">
-      <rule>折れ線は位置で時間変化・傾向を、棒は長さで数量の比較を、面は位置・面積で時間変化・傾向・構成比を、円は角度・面積で構成比を示す。</rule>
-    </criterion>
-    <criterion name="折れ線" source="4.2">
-      <rule>横軸は必ず時間にする。時間以外なら棒を検討する。</rule>
-      <rule>データ点にマーカーを置き、補間の有無が分かるようにする。複数系列は系列名を線の近くに置く。</rule>
-    </criterion>
-    <criterion name="棒" source="4.2">
-      <rule>分類ごとの比較はまず棒にする。複数系列は集合棒か、構成比なら積み上げ棒にする。時刻ごとの比較なら折れ線か面にする。</rule>
-    </criterion>
-    <criterion name="面" source="4.2">
-      <rule>数量と構成比の時間変化を同時に伝えるときに使う（主に積み上げ。構成比の変化だけなら 100% 積み上げ）。</rule>
-      <rule>構成比が不要なら折れ線、系列が多いか時間変化を伝えないなら棒にする。</rule>
-    </criterion>
-    <criterion name="円（ドーナツを含む）" source="4.2">
-      <rule>総量が明らかで、構成比をコンパクトに伝えるときだけ使う。多くの場合は棒の方が正確。総量が時間で変わるなら面にする。</rule>
-    </criterion>
-    <criterion name="指標（数値）" source="4.1, 3.4">
-      <rule>判断や行動を左右する情報を端的に表す値として、全体を示す位置に置く。</rule>
-    </criterion>
-  </criteria>
-
-  <criteria name="色">
-    <criterion name="コントラスト" source="4.3">
-      <rule>背景とグラフの色面のコントラスト比は 3:1 以上にする。</rule>
-      <rule>満たせないときは、次の優先順で代替する。(1) 色面のすぐ近くに数値を書く（文字色は背景に対して 4.5:1 以上）。(2) それもできなければ、マウスオーバーやキーボードフォーカスで数値を表示する。</rule>
-    </criterion>
-    <criterion name="色だけに頼らない" source="4.3">
-      <rule>色だけで分類を識別させない。データ点の形や塗りの模様も使い、白黒印刷でも伝わるようにする。多色にするときは、見分けにくい組み合わせをチェッカーなどで除く。</rule>
-    </criterion>
-    <criterion name="色数" source="4.3">
-      <rule>色数は 1〜5 色程度に絞り、注目すべき系列をはっきりさせる。</rule>
-    </criterion>
-    <criterion name="色の役割" source="4.3, カラーパレットの使い方">
-      <rule>背景: Standard はコンテンツ領域、Highlight は特に強調したい指標、Control はフィルターなど操作 UI。</rule>
-      <rule>チャート: Primary は主要データ、Secondary はハイライトや複数系列、Neutral は強調不要なデータや比較対象。</rule>
-      <rule>セマンティック: Positive は増加、Negative は減少、Success は条件達成（目標値など）、Error は目標未達・警告。</rule>
-      <rule>テキスト: Label は注釈・補足。</rule>
-      <rule>具体的なカラーコードはここに書かない。必要なら https://www.digital.go.jp/resources/dashboard-guidebook/color-palette/color-code とデジタル庁デザインシステムのカラーパレット https://design.digital.go.jp/dads/foundations/color/color-palette/ を参照する。</rule>
-    </criterion>
-  </criteria>
-
-  <criteria name="グラフ設計の原則">
-    <criterion name="知りたいことを知れる" source="4.4">
-      <rule>シンプルにする。冗長なデータ・説明・過度な装飾を除く。</rule>
-      <rule>意味のある順列にする。数量の大小、アルファベット順、更新日順など、一般に認知された並びを使う。</rule>
-      <rule>強弱をつける。重要な情報を色・サイズ・太さで区別する。</rule>
-    </criterion>
-    <criterion name="誤解を生まない" source="4.4">
-      <rule>わかりやすく表記する。前提知識が要る表現を避け、タイトル・系列名・単位を丁寧かつ簡潔に書く。</rule>
-      <rule>データを定義する。何を対象に集めたか、数値の意味、更新日を参照できるようにする。</rule>
-      <rule>表現を歪曲しない。軸の範囲を恣意的に決めない、値の範囲を省略しない、差を誇張も矮小化もしない。</rule>
-      <rule>メタ情報を記載する。データソース、更新日、いつ時点の数値か、注釈、免責事項。</rule>
-    </criterion>
-  </criteria>
-
-  <criteria name="Do's / Don'ts">
-    <criterion name="全体と詳細" source="4.5">
-      <rule>全体の指標と、その詳細の表・グラフを両方置く。</rule>
-    </criterion>
-    <criterion name="不要な要素を削る" source="4.5">
-      <rule>情報の重複を避ける。下地のグリッドや枠線は最小限にする。数値と直接関係しないテキストは薄い色にする。</rule>
-    </criterion>
-    <criterion name="装飾" source="4.5">
-      <rule>3D 表現やドロップシャドウなどの装飾を使わない。</rule>
-    </criterion>
-    <criterion name="タイトルと凡例" source="4.5">
-      <rule>タイトルには、数値の意味とデータ種別（月次推移・累計など）を正確に書く。タイトル・凡例・ラベルを冗長にしない。</rule>
-      <rule>凡例はグラフの隣に置き、並び順をグラフと合わせる。</rule>
-    </criterion>
-    <criterion name="原点" source="4.5">
-      <rule>原点は原則として 0 にする。特に棒グラフ。</rule>
-    </criterion>
-  </criteria>
-
-  <criteria name="アクセシビリティ">
-    <criterion name="代替テキストとデータの提供" source="5.5">
-      <rule>グラフに代替テキストを付ける。</rule>
-      <rule>データを CSV などのファイルか HTML テーブルでも提供し、データ形式と構造を明記する。</rule>
-      <rule>一般公開する場合は、要約テキストを公開する。</rule>
-    </criterion>
-  </criteria>
-
-  <criteria name="運用">
-    <criterion name="要望の扱い" source="3.5">
-      <rule>要望は機械的にすべて反映しない。理由を確かめ、目的に合うものだけを選ぶ。理由を満たせるなら、要望そのままの形でなくてよい。</rule>
-    </criterion>
-    <criterion name="見直し" source="5章冒頭">
-      <rule>利用状況や利用者のデータリテラシーの変化に合わせて、構成と内容を見直し続ける。</rule>
-    </criterion>
-  </criteria>
-
-  <checklist name="実装後に確かめる項目" source="5.4">
-    <group name="全体">
-      <item>判断や行動に必要な情報があるか</item>
-      <item>全体像をつかむ基準になる指標があるか</item>
-      <item>ほとんど使わない情報が載っていないか</item>
-      <item>数回の操作で目的を達成できるか</item>
-    </group>
-    <group name="見た目と読み取り">
-      <item>見たい数値へ優先的に目が向くか</item>
-      <item>配列順が認知しやすいか</item>
-      <item>凡例がグラフの隣にあるか</item>
-      <item>比較や時間変化で、すぐ違いに気づけるか</item>
-      <item>色数は 1〜5 色程度か</item>
-      <item>グリッドや枠線は最小限か</item>
-      <item>不要な装飾・3D・シャドウがないか</item>
-      <item>タイトル・系列名に誤解がないか</item>
-      <item>棒グラフの原点は 0 か</item>
-      <item>データの更新日が書いてあるか</item>
-    </group>
-    <group name="環境">
-      <item>利用者が実際に使う環境・デバイスで、問題なく表示・動作するか</item>
-    </group>
-    <group name="データ">
-      <item>目的に合ったデータだけか</item>
-      <item>見たいレベルまで分解できるか</item>
-      <item>必要な頻度で更新される仕組みがあるか</item>
-      <item>比較できる数値が載っているか</item>
-      <item>データの定義を参照できるか</item>
-    </group>
-    <group name="アクセシビリティ">
-      <item>色だけで識別させていないか</item>
-      <item>グラフに代替テキストがあるか</item>
-      <item>データを CSV などでも提供しているか</item>
-    </group>
-  </checklist>
-</skill>
-</cc:prompt>
+  <cc:prompt>
+    <skill>
+      <purpose>ダッシュボードを設計・実装・レビューするときの指針。デジタル庁「ダッシュボードデザインの実践ガイドブック」（2026年3月31日 正式版）をもとにしている。対象は主に「提示型」（現状を基準と比べ、異常に素早く気づき、行動の要否を判断するためのもの）。「探索型」（詳細の分析、複雑な操作）は中心ではない。データの準備・クレンジングは対象外。各項目の source 属性は出典の節番号。</purpose>
+      <attribution>「ダッシュボードデザインの実践ガイドブック」（デジタル庁）（https://www.digital.go.jp/resources/dashboard-guidebook）を加工して作成</attribution>
+      <criteria name="作る前に: 目的と利用者">
+        <criterion name="5W1H で書き出す" source="2.1">
+          <rule>Why: 最上位の目的と、見る理由。</rule>
+          <rule>What / so What: 知るべき情報、必要なデータの種類、見た後の判断や行動。</rule>
+          <rule>Who / When / Where: 見る人の立場・業務・リテラシー、見るタイミングと頻度、場所、媒体・デバイス。</rule>
+          <rule>How: 機能、データ項目、更新頻度。</rule>
+          <rule>「最上位の目的」と「見る目的」はあまり変えない。「内容（How）」はプロトタイプを通じて柔軟に変える。</rule>
+        </criterion>
+        <criterion name="ダッシュボードが適切か確かめる" source="2.2">
+          <rule>ダッシュボードが適切な手段でない場合もある（情報の種類が多すぎる、内容が複雑すぎる、定期的に見る必要がない）。大量データの羅列には向かない。</rule>
+          <rule>データの制約（欠損、更新頻度不足、分解能不足、指標同士が比較できない）を回避できるか確かめる。</rule>
+        </criterion>
+      </criteria>
+      <criteria name="載せる情報">
+        <criterion name="目的に則する" source="3.2">
+          <rule>目的に当てはまらない情報はできる限り除く。</rule>
+        </criterion>
+        <criterion name="分解できる" source="3.2">
+          <rule>見る角度に必要な粒度を最小単位にし、全体から部分へ分割できるようにする。</rule>
+        </criterion>
+        <criterion name="違いに気づける" source="3.2">
+          <rule>突出したデータ、時系列の変化の時期と傾向に気づけるようにする。</rule>
+        </criterion>
+        <criterion name="鮮度が高い" source="3.2">
+          <rule>利用できる最新のデータを反映し、定期的に更新する仕組みを作る。</rule>
+        </criterion>
+      </criteria>
+      <criteria name="設計の原則">
+        <criterion name="構造を伝える" source="3.3">
+          <rule>全体から部分への階層を示す。まず全体、次に詳細へたどり着ける導線にする。</rule>
+        </criterion>
+        <criterion name="適切な情報量" source="3.3">
+          <rule>情報が多すぎて、継続して使う意欲を削がないようにする。</rule>
+        </criterion>
+        <criterion name="複雑な操作を要求しない" source="3.3">
+          <rule>操作なし、または少ない操作で必要な情報が得られるようにする。</rule>
+        </criterion>
+        <criterion name="比較対象を提供する" source="3.3">
+          <rule>単体で判断しにくい数量には、目標値・平均値・前年値を並べるか、前年比で表す。</rule>
+        </criterion>
+        <criterion name="骨格を先に決める" source="3.3">
+          <rule>骨格（レイアウト）を先に決め、表層（文言・色・形・グラフ表現）は後で詰める。モックアップの数値はダミーでよい。</rule>
+        </criterion>
+      </criteria>
+      <criteria name="レイアウト">
+        <criterion name="優先度に応じた配置" source="3.3">
+          <rule>優先度に応じて、目立たせ方・大きさ・順番を決める。情報が多ければページを分け、ナビゲーションを設計する。</rule>
+        </criterion>
+        <criterion name="視線に沿って並べる" source="3.4">
+          <rule>視線に沿って「全体 → 部分」に並べる。左上で全体を端的に示し、右下に最も詳細な情報を置く。上→下、左→右でもよい。</rule>
+          <rule>背景色に差をつけ、全体を示す領域が最も目を引くようにする。</rule>
+        </criterion>
+        <criterion name="フィルターの位置" source="3.4">
+          <rule>フィルターは原則として画面の上部か左部に置く。影響を受ける情報はその下か右に置き、関係が分かるようにする。</rule>
+        </criterion>
+        <criterion name="グリッド" source="3.4, 5.2">
+          <rule>要素はグリッドに沿って配置する（ガイドのテンプレートは 16:9 の画面を縦横 2〜6 分割）。</rule>
+        </criterion>
+      </criteria>
+      <criteria name="グラフの選び方">
+        <criterion name="何で示すか" source="4.2">
+          <rule>折れ線は位置で時間変化・傾向を、棒は長さで数量の比較を、面は位置・面積で時間変化・傾向・構成比を、円は角度・面積で構成比を示す。</rule>
+        </criterion>
+        <criterion name="折れ線" source="4.2">
+          <rule>横軸は必ず時間にする。時間以外なら棒を検討する。</rule>
+          <rule>データ点にマーカーを置き、補間の有無が分かるようにする。複数系列は系列名を線の近くに置く。</rule>
+        </criterion>
+        <criterion name="棒" source="4.2">
+          <rule>分類ごとの比較はまず棒にする。複数系列は集合棒か、構成比なら積み上げ棒にする。時刻ごとの比較なら折れ線か面にする。</rule>
+        </criterion>
+        <criterion name="面" source="4.2">
+          <rule>数量と構成比の時間変化を同時に伝えるときに使う（主に積み上げ。構成比の変化だけなら 100% 積み上げ）。</rule>
+          <rule>構成比が不要なら折れ線、系列が多いか時間変化を伝えないなら棒にする。</rule>
+        </criterion>
+        <criterion name="円（ドーナツを含む）" source="4.2">
+          <rule>総量が明らかで、構成比をコンパクトに伝えるときだけ使う。多くの場合は棒の方が正確。総量が時間で変わるなら面にする。</rule>
+        </criterion>
+        <criterion name="指標（数値）" source="4.1, 3.4">
+          <rule>判断や行動を左右する情報を端的に表す値として、全体を示す位置に置く。</rule>
+        </criterion>
+      </criteria>
+      <criteria name="色">
+        <criterion name="コントラスト" source="4.3">
+          <rule>背景とグラフの色面のコントラスト比は 3:1 以上にする。</rule>
+          <rule>満たせないときは、次の優先順で代替する。(1) 色面のすぐ近くに数値を書く（文字色は背景に対して 4.5:1 以上）。(2) それもできなければ、マウスオーバーやキーボードフォーカスで数値を表示する。</rule>
+        </criterion>
+        <criterion name="色だけに頼らない" source="4.3">
+          <rule>色だけで分類を識別させない。データ点の形や塗りの模様も使い、白黒印刷でも伝わるようにする。多色にするときは、見分けにくい組み合わせをチェッカーなどで除く。</rule>
+        </criterion>
+        <criterion name="色数" source="4.3">
+          <rule>色数は 1〜5 色程度に絞り、注目すべき系列をはっきりさせる。</rule>
+        </criterion>
+        <criterion name="色の役割" source="4.3, カラーパレットの使い方">
+          <rule>背景: Standard はコンテンツ領域、Highlight は特に強調したい指標、Control はフィルターなど操作 UI。</rule>
+          <rule>チャート: Primary は主要データ、Secondary はハイライトや複数系列、Neutral は強調不要なデータや比較対象。</rule>
+          <rule>セマンティック: Positive は増加、Negative は減少、Success は条件達成（目標値など）、Error は目標未達・警告。</rule>
+          <rule>テキスト: Label は注釈・補足。</rule>
+          <rule>具体的なカラーコードはここに書かない。必要なら https://www.digital.go.jp/resources/dashboard-guidebook/color-palette/color-code とデジタル庁デザインシステムのカラーパレット https://design.digital.go.jp/dads/foundations/color/color-palette/ を参照する。</rule>
+        </criterion>
+      </criteria>
+      <criteria name="グラフ設計の原則">
+        <criterion name="知りたいことを知れる" source="4.4">
+          <rule>シンプルにする。冗長なデータ・説明・過度な装飾を除く。</rule>
+          <rule>意味のある順列にする。数量の大小、アルファベット順、更新日順など、一般に認知された並びを使う。</rule>
+          <rule>強弱をつける。重要な情報を色・サイズ・太さで区別する。</rule>
+        </criterion>
+        <criterion name="誤解を生まない" source="4.4">
+          <rule>わかりやすく表記する。前提知識が要る表現を避け、タイトル・系列名・単位を丁寧かつ簡潔に書く。</rule>
+          <rule>データを定義する。何を対象に集めたか、数値の意味、更新日を参照できるようにする。</rule>
+          <rule>表現を歪曲しない。軸の範囲を恣意的に決めない、値の範囲を省略しない、差を誇張も矮小化もしない。</rule>
+          <rule>メタ情報を記載する。データソース、更新日、いつ時点の数値か、注釈、免責事項。</rule>
+        </criterion>
+      </criteria>
+      <criteria name="Do's / Don'ts">
+        <criterion name="全体と詳細" source="4.5">
+          <rule>全体の指標と、その詳細の表・グラフを両方置く。</rule>
+        </criterion>
+        <criterion name="不要な要素を削る" source="4.5">
+          <rule>情報の重複を避ける。下地のグリッドや枠線は最小限にする。数値と直接関係しないテキストは薄い色にする。</rule>
+        </criterion>
+        <criterion name="装飾" source="4.5">
+          <rule>3D 表現やドロップシャドウなどの装飾を使わない。</rule>
+        </criterion>
+        <criterion name="タイトルと凡例" source="4.5">
+          <rule>タイトルには、数値の意味とデータ種別（月次推移・累計など）を正確に書く。タイトル・凡例・ラベルを冗長にしない。</rule>
+          <rule>凡例はグラフの隣に置き、並び順をグラフと合わせる。</rule>
+        </criterion>
+        <criterion name="原点" source="4.5">
+          <rule>原点は原則として 0 にする。特に棒グラフ。</rule>
+        </criterion>
+      </criteria>
+      <criteria name="アクセシビリティ">
+        <criterion name="代替テキストとデータの提供" source="5.5">
+          <rule>グラフに代替テキストを付ける。</rule>
+          <rule>データを CSV などのファイルか HTML テーブルでも提供し、データ形式と構造を明記する。</rule>
+          <rule>一般公開する場合は、要約テキストを公開する。</rule>
+        </criterion>
+      </criteria>
+      <criteria name="運用">
+        <criterion name="要望の扱い" source="3.5">
+          <rule>要望は機械的にすべて反映しない。理由を確かめ、目的に合うものだけを選ぶ。理由を満たせるなら、要望そのままの形でなくてよい。</rule>
+        </criterion>
+        <criterion name="見直し" source="5章冒頭">
+          <rule>利用状況や利用者のデータリテラシーの変化に合わせて、構成と内容を見直し続ける。</rule>
+        </criterion>
+      </criteria>
+      <checklist name="実装後に確かめる項目" source="5.4">
+        <group name="全体">
+          <item>判断や行動に必要な情報があるか</item>
+          <item>全体像をつかむ基準になる指標があるか</item>
+          <item>ほとんど使わない情報が載っていないか</item>
+          <item>数回の操作で目的を達成できるか</item>
+        </group>
+        <group name="見た目と読み取り">
+          <item>見たい数値へ優先的に目が向くか</item>
+          <item>配列順が認知しやすいか</item>
+          <item>凡例がグラフの隣にあるか</item>
+          <item>比較や時間変化で、すぐ違いに気づけるか</item>
+          <item>色数は 1〜5 色程度か</item>
+          <item>グリッドや枠線は最小限か</item>
+          <item>不要な装飾・3D・シャドウがないか</item>
+          <item>タイトル・系列名に誤解がないか</item>
+          <item>棒グラフの原点は 0 か</item>
+          <item>データの更新日が書いてあるか</item>
+        </group>
+        <group name="環境">
+          <item>利用者が実際に使う環境・デバイスで、問題なく表示・動作するか</item>
+        </group>
+        <group name="データ">
+          <item>目的に合ったデータだけか</item>
+          <item>見たいレベルまで分解できるか</item>
+          <item>必要な頻度で更新される仕組みがあるか</item>
+          <item>比較できる数値が載っているか</item>
+          <item>データの定義を参照できるか</item>
+        </group>
+        <group name="アクセシビリティ">
+          <item>色だけで識別させていないか</item>
+          <item>グラフに代替テキストがあるか</item>
+          <item>データを CSV などでも提供しているか</item>
+        </group>
+      </checklist>
+    </skill>
+  </cc:prompt>
 </cc:skill>

@@ -26,7 +26,9 @@ eunomia は次の 3 つをする。
   </cc:frontMatter>
   <cc:prompt>
     <rules>
-      <rule><cc:prohibition key="no-plan-mode" invoke="tool:EnterPlanMode">EnterPlanModeは使用禁止</cc:prohibition></rule>
+      <rule>
+        <cc:prohibition key="no-plan-mode" invoke="tool:EnterPlanMode">EnterPlanModeは使用禁止</cc:prohibition>
+      </rule>
       <rule>Use <cc:useTool ref="tool:Read"/> to read files.</rule>
     </rules>
   </cc:prompt>
@@ -59,13 +61,13 @@ name: "hello"
 description: "Greets the user."
 ---
 
-    <rules>
-      <rule>EnterPlanModeは使用禁止</rule>
-      <rule>Use Read to read files.</rule>
-    </rules>
+<rules>
+  <rule>EnterPlanModeは使用禁止</rule>
+  <rule>Use Read to read files.</rule>
+</rules>
 ```
 
-本文は原本の空白をそのまま保つ（先頭と末尾の空行だけ除く）。
+本文のレイアウト（改行とインデント）は原本の書き方によらず要素の構造から決まる（§プロンプト生成）。原本の整形はリポジトリ側の treefmt（`nix fmt`、未整形は `nix flake check` の `treefmt` が検出）で行う。eunomia は整形の前後で生成結果が変わらないことを保証する（`eunomia-promptsFormatInvariant`）。
 
 このリポジトリ自体の検査は、ルートで `nix flake check`（個別なら `nix build .#checks.<system>.eunomia-rules` など）。
 
@@ -186,9 +188,15 @@ modality は要素名で決まる（obligation = O、prohibition = F、permissio
 
 `to-prompt.xsl`（本文）と `to-frontmatter.xsl`（front-matter）の規則:
 
-- `cc:prompt` の配下を出力する。名前空間なしの要素・属性・テキスト・コメントはそのまま。
-- 規範要素（`cc:obligation` / `cc:prohibition` / `cc:permission` / `cc:defeater`）は中身だけが出力され、要素自体は消える。既存のタグの内側に埋め込めば、移行前のプロンプトとバイト単位で同じになる（`<rule><cc:obligation …>本文</cc:obligation></rule>`）。`tests/prompts` の ask.xml は現行の ask の本文と一致することを確認した原本。
+- `cc:prompt` の配下を出力する。名前空間なしの要素・属性・空白以外のテキスト・コメントは保つ。
+- 規範要素（`cc:obligation` / `cc:prohibition` / `cc:permission` / `cc:defeater`）は中身だけが出力され、要素自体は消える（`<rule><cc:obligation …>本文</cc:obligation></rule>` は `<rule>本文</rule>`）。
 - 参照要素は kind 接頭辞を除いた名前がテキストとして出る（`ref="skill:serena-usage"` → `serena-usage`、`agent="agent:explore"` → `explore`）。`cc:override` は何も出力しない。`cc:literal` は中身だけが出る。
+- 本文のレイアウトは原本の空白の置き方によらない。`xmllint --format` で整形しても生成結果はバイト単位で同じになる（`eunomia-promptsFormatInvariant`）。規則は次のとおり。
+  - 空白だけのテキストノードは、親の唯一の子であるか、空白以外の文字を含むテキストノードより後ろにある（兄弟として）ときだけ保ち、ほかは捨てる。libxml2（2.15）が空白を捨てて読む（`xmllint --format` が整形の前にする）ときに捨てる空白と同じ。
+  - そのため、テキストより前で空白だけで区切った参照要素どうしは、間の空白が消えてつながる（`<x><cc:useSkill ref="skill:a"/> <cc:useSkill ref="skill:b"/></x>` は `<x>ab</x>`）。空白を出したいときは、区切りに空白以外の文字を入れる（`a, b`）か、参照の前にテキストを置く（`see a b`）。
+  - 要素は、規範要素と `cc:literal` を透過して見た子に、保たれたテキストノードか参照要素があればインライン要素で、子孫を含めて原本のテキストどおりに出力する。`xmllint --format` もこの要素の中には手を入れない。
+  - それ以外の要素はブロック要素で、子（要素とコメント。規範要素と `cc:literal` の中のものを含む）を 1 つずつ改行して、深さ 1 につき空白 2 つでインデントする。`cc:prompt` の子は 0 桁目から始まる。子がなければ `<x/>`。`cc:override` は行を作らない。
+  - 要素の間の空行は残らない。インライン要素の中のテキストの改行とインデントは原本のまま。
 - front-matter は YAML。キー順は `name` `description`、残りは原本の順、最後に `extraFrontMatter`。`to-frontmatter.xsl` は原本由来のキーだけを出し、`---` の区切りと `extraFrontMatter` の連結は `lib/prompts.nix` のシェルが行う（`xsltproc --stringparam` は `'` と `"` を両方含む文字列を受け取れないため）。スカラーは `"` で囲み、`"` `\` と改行・タブ・復帰（`\n` `\t` `\r`）をエスケープする。`skills` / `tools` / `disallowedTools` はフロー形式（`["a", "b"]`）、`field` は `name` 属性をキーにした 1 行になる。
 - hooks のようにストアパスを含む値は原本に書かず、`mkClaudeConfig` の `extraFrontMatter."<root key>"` で渡す（Nix の attrset を YAML にする。真偽値と数値は引用符なし、`null` は `null`、空の attrset / リストは `{}` / `[]`。モジュールには対応する option がない）。原本由来のキーと `extraFrontMatter` のキーが重なるとビルドが失敗する（`<root key>: key '<key>' is defined by both the origin and extraFrontMatter`）。
 
@@ -380,6 +388,7 @@ home-manager の `programs.claude-code.memory.source` は廃止され `context` 
 | `eunomia-deriveFromPath` | key・`cc:name`・`level` をすべて省略した原本（`tests/derive/omitted-src`）の facts と生成物が、書いた原本（`full-src`）と一致する |
 | `eunomia-e2e` | 原本 + 手書きプロファイルの事実を通して衝突を検出（`tests/e2e`） |
 | `eunomia-prompts` | 生成プロンプトを `tests/prompts/expected` とバイト単位で比較 |
+| `eunomia-promptsFormatInvariant` | `tests/` の全 XML のうち生成できるものについて、`xmllint --format` の前後で `to-prompt.xsl` と `to-frontmatter.xsl` の出力がバイト単位で一致する。fixture の多くは整形していないので、整形で変わる書き方の例になる（`tests/format/blanks.xml` は空白の扱いの網羅） |
 | `eunomia-profile` | プロファイルから生成した事実を期待値と比較（ワイルドカード等の非検査含む）。カスタムエージェントの scope は本番の経路（`appendCustomAgentScopes`）で付与して確認 |
 | `eunomia-spaces` | `src` のルートが空白を含むパスでも、検証・事実抽出・生成が通る |
 | `eunomia-mkClaudeConfigOk` | `mkClaudeConfig` の `checks` と出力レイアウト（`defined` の名前、カスタムエージェントの scope） |
@@ -400,6 +409,7 @@ home-manager の `programs.claude-code.memory.source` は廃止され `context` 
 ## 既知の制約
 
 - **CDATA は保てない**: 原本の CDATA セクションは、生成されたプロンプトでは区切りが消え、中身がテキストとして（`<` は `&lt;`、`&` は `&amp;` に）出力される（XSLT 1.0 のデータモデルに CDATA が無いため）。中身に `<` か `&` を含む CDATA は生成結果が原本と変わるので、`validateOrigins`（`lib/validate.nix`）が原本のテキストを `grep -Pz` で調べて失敗させる。`<` も `&` も含まない CDATA は出力が同じなので許す。XML コメント内の `<![CDATA[` も拾う。
+- **整形との一致は libxml2 の空白の扱いに依存する**: 捨てる空白の規則（§プロンプト生成）は libxml2 2.15 の挙動に合わせている。libxml2 を更新して挙動が変わると `eunomia-promptsFormatInvariant` が失敗する。CDATA セクションに隣接する空白は libxml2 では CDATA と別に扱われるが、XSLT からは CDATA の境界が見えないので一致しない場合がある（treefmt で整形済みの原本では整形後の形しかないので問題にならない）。
 - 検査の対象は `invoke` を持つ規範だけ。それ以外はプロンプトの文言になるだけ。
 - 衝突は、actor が一致する（同一、またはどちらかが `agent:*`）同じ target の規範の間でしか検出しない。
 - `scope:skill:<n>/phase:<id>` のような細かい scope は、to-facts.xsl が `defined` も `scope_parent` も生成しないため、規範の `scope` に書くと `broken_ref`（種別 `scope`）になる（手書きのファクトか、将来の導出が必要）。

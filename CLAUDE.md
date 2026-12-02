@@ -17,6 +17,12 @@ rake update
 
 # Enter development shell
 nix develop
+
+# Format files (treefmt; currently the eunomia origin XML under programs/claude-code/src)
+nix fmt
+
+# Run all checks, including the treefmt formatting check
+nix flake check
 ```
 
 `rake update` runs nvd to show package version changes and uses the diff as a git commit template.
@@ -83,6 +89,7 @@ eunomia is a home-manager module: it reads permissions, hooks, MCP servers, and 
 - References to tools, skills, agents, and commands must be marked (`cc:useTool`, `cc:useSkill`, `cc:delegate`, `cc:seeAlso`) so that eunomia can check them. Unmarked tool/skill/agent/command names are reported as errors.
 - Claude Code version-specific facts (available tools, removed tools, built-in skills and agents) live in the platform profile `pkgs/eunomia/platforms/claude-code-<version>.nix`. When Claude Code is updated, add or update a profile and run `nix flake check` to see what breaks.
 - `nix flake check` runs the checks (`claude-code-schema`, `claude-code-refs`, `claude-code-prompts`). Deployment also depends on them, so `rake switch` fails while any check fails.
+- The origin XML is formatted with `nix fmt` (treefmt, `xmllint --format`). Only `nix flake check` (the `treefmt` check) catches unformatted origins; `rake switch` does not. eunomia guarantees that formatting never changes the generated prompts.
 - See `pkgs/eunomia/README.md` for the vocabulary and the full list of checks.
 
 ## Code Style

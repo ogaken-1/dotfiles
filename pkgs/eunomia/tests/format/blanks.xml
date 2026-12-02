@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Layouts that `xmllint format` rewrites, for the promptsFormatInvariant test. Not formatted on purpose. -->
+<cc:skill xmlns:cc="urn:eunomia:claude-code:v1">
+  <cc:frontMatter>
+    <cc:description>Blank handling.</cc:description>
+  </cc:frontMatter>
+  <cc:prompt><top>
+  <only-refs><cc:useSkill ref="skill:a"/> <cc:useSkill ref="skill:b"/></only-refs>
+  <norm-only><cc:prohibition key="p">text</cc:prohibition></norm-only>
+  <text-later><cc:useSkill ref="skill:a"/> <cc:useSkill ref="skill:b"/> and</text-later>
+  <text-first>see <cc:useSkill ref="skill:a"/> <cc:useSkill ref="skill:b"/></text-first>
+  <leading-blank> <cc:useSkill ref="skill:a"/> t</leading-blank>
+  <ref-then-text><cc:useTool ref="tool:Read"/>:
+      <description>d</description>
+      <param>p</param>
+    </ref-then-text>
+  <nested>T <e><f/> <g/></e></nested>
+  <blank-only>   </blank-only>
+  <char-ref><f/>&#32;<g/> <h/></char-ref>
+  <comment-first><!-- c -->: <d/> <p/></comment-first>
+  <literal><cc:literal><x/> <y/></cc:literal></literal>
+  <empty><cc:override over="skill:x#a" under="skill:x#b"/></empty>
+  <norms> <cc:obligation key="o">x</cc:obligation>
+    <cc:obligation key="o2">y</cc:obligation> </norms>
+
+
+  <block><a/>
+
+    <b>x</b></block>
+</top>
+</cc:prompt>
+</cc:skill>

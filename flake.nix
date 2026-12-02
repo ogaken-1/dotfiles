@@ -80,6 +80,7 @@
   outputs =
     { flake-parts, ... }@inputs:
     flake-parts.lib.mkFlake { inherit inputs; } {
+      imports = [ inputs.treefmt-nix.flakeModule ];
       systems = [
         "x86_64-linux"
         "aarch64-darwin"
@@ -106,6 +107,14 @@
           );
         in
         {
+          treefmt = {
+            projectRootFile = "flake.nix";
+            programs.xmllint = {
+              enable = true;
+              # Only the eunomia origins: the eunomia test fixtures are unformatted on purpose.
+              includes = [ "programs/claude-code/src/**/*.xml" ];
+            };
+          };
           checks =
             (
               import ./pkgs/eunomia/tests { inherit pkgs inputs; }

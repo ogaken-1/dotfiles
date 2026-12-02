@@ -16,4 +16,4 @@ hooks:
           type: "command"
 ---
 
-    <purpose>Agent body.</purpose>
+<purpose>Agent body.</purpose>
