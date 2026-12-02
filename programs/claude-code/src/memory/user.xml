@@ -28,10 +28,6 @@
         <rule>catコマンドは使用禁止（hookでブロックされる）。ファイルの読み取りには<cc:useTool ref="tool:Read"/>ツール、書き込みには<cc:useTool ref="tool:Write"/>ツールを使う</rule>
         <rule>Claude Code関連（programs/claude-code/配下、スキル、エージェント、コマンド）の修正時は、<cc:delegate agent="agent:claude-code-guide"/>エージェント（<cc:useTool ref="tool:Agent"/>ツールのsubagent_type、model: opus）を並列で起動してClaude Codeの最新仕様を確認</rule>
       </rules>
-      <related_skills>
-        <skill><cc:useSkill ref="skill:serena-usage"/>: Serena MCPツールの使用パターン</skill>
-        <skill><cc:useSkill ref="skill:context7-usage"/>: Context7 MCPツールの使用パターン</skill>
-      </related_skills>
     </instructions>
     <!-- vim:set ft=xml: -->
   </cc:prompt>
