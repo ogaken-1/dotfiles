@@ -29,12 +29,22 @@ defined("scope", s, "scope_parent") :- scope_parent(_, s).
 defined("skill", cat("skill:", substr(c, 8, strlen(c) - 8)), f) :-
   defined("command", c, f), defined("flag", "commandsAreSkills", _).
 
+// A norm's target is "<kind>:<name>", or for a tool also "tool:<Tool>(<pattern>)" in the format
+// of permission rules (one command of the tool). The base is the part before the first "(": the
+// name that must exist. paren_at walks a pattern target up to its "(".
+.decl target_base(target:symbol, base:symbol)
+.decl paren_at(target:symbol, i:number)
+paren_at(t, 5) :- norm(_, _, _, _, t, _), match("tool:[^(]+\\(.*\\)", t).
+paren_at(t, i + 1) :- paren_at(t, i), i < strlen(t), substr(t, i, 1) != "(".
+target_base(t, substr(t, 0, i)) :- paren_at(t, i), substr(t, i, 1) = "(".
+target_base(t, t) :- norm(_, _, _, _, t, _), !match("tool:[^(]+\\(.*\\)", t).
+
 // An MCP server reports its tool names only at run time (tools/list), so the profile emits one
 // defined("mcp-server", "mcp-server:<prefix>", f) per declared server, where <prefix> is the full
 // tool name up to the tool part (e.g. "mcp__plugin_hm_serena__"). Every referenced tool name under
 // a declared prefix, with a non-empty tool part, is defined. "mcp-server:" is 11 characters long.
 defined("tool", n, f) :-
-  (ref(_, "tool", n, _) ; norm(_, _, _, _, n, _)),
+  (ref(_, "tool", n, _) ; target_base(_, n)),
   defined("mcp-server", s, f),
   p = cat("tool:", substr(s, 11, strlen(s) - 11)),
   strlen(n) > strlen(p),
@@ -42,18 +52,19 @@ defined("tool", n, f) :-
 
 // Dangling references. Names known to be removed are reported by removed_ref instead.
 // Kinds: skill/agent/command/tool for ordinary references, "norm" for an override pointing at a
-// norm key, "scope" for a norm's explicit scope, "target" for a norm's invoke target and "actor"
-// for a norm's actor.
+// norm key, "scope" for a norm's explicit scope, "target" for a norm's invoke target (checked by
+// its base, reported as written) and "actor" for a norm's actor.
 .decl broken_ref(src:symbol, kind:symbol, name:symbol, file:symbol)
 broken_ref(s, k, n, f) :- ref(s, k, n, f), !defined(k, n, _), !removed(n, _).
-broken_ref(s, "target", t, "-") :- norm(s, _, _, _, t, _), !defined(_, t, _), !removed(t, _).
+broken_ref(s, "target", t, "-") :-
+  norm(s, _, _, _, t, _), target_base(t, b), !defined(_, b, _), !removed(b, _).
 broken_ref(s, "actor", w, "-") :- norm(s, _, w, _, _, _), w != "agent:*", !defined("agent", w, _).
 .output broken_ref
 
 // References to removed names, with the successor so that typos and spec removals can be told apart.
 .decl removed_ref(src:symbol, name:symbol, successor:symbol)
 removed_ref(s, n, x) :- ref(s, _, n, _), removed(n, x).
-removed_ref(s, t, x) :- norm(s, _, _, _, t, _), removed(t, x).
+removed_ref(s, t, x) :- norm(s, _, _, _, t, _), target_base(t, b), removed(b, x).
 .output removed_ref
 
 // Tool names that an origin writes as plain text or in an attribute value, with no cc:useTool.
@@ -85,15 +96,32 @@ opposite("F", "O").
 opposite("P", "F").
 opposite("F", "P").
 
+// A defeater (DO / DF) blocks the obligation / the prohibition of its target and concludes
+// nothing itself, so defeaters never clash with each other or with a permission.
+.decl defeated(d:symbol, m:symbol)
+defeated("DO", "O").
+defeated("DF", "F").
+
 // Explicit precedence only; no transitive closure.
 .decl resolved(a:symbol, b:symbol)
 resolved(a, b) :- override(a, b).
 resolved(a, b) :- override(b, a).
 
-// An obligation also implies the obligation of every prerequisite action.
+// An obligation also implies the obligation of every prerequisite action, and the obligation of
+// one command of a tool implies the obligation of the tool ("git commit" is a use of Bash).
 .decl implied(key:symbol, modality:symbol, actor:symbol, target:symbol, scope:symbol)
 implied(k, "O", w, t, s) :- norm(k, "O", w, _, t, s).
 implied(k, "O", w, p, s) :- implied(k, "O", w, t, s), requires(t, p).
+implied(k, "O", w, b, s) :- implied(k, "O", w, t, s), target_base(t, b), b != t.
+
+// Each norm with the targets it applies to. An obligation follows `implied` (towards the tool); a
+// prohibition, a permission or a defeater of a tool reaches down to every command of the tool
+// that some norm names. Being obliged to use Bash does not oblige any one command, so an
+// obligation does not reach down.
+.decl applies(key:symbol, modality:symbol, actor:symbol, target:symbol, scope:symbol)
+applies(k, m, w, t, s) :- implied(k, m, w, t, s).
+applies(k, m, w, t, s) :- norm(k, m, w, _, t, s), m != "O".
+applies(k, m, w, t, s) :- norm(k, m, w, _, b, s), m != "O", target_base(t, b), t != b.
 
 // Two actors are the same party when equal, or when either is the wildcard "agent:*"
 // (a norm that names no actor applies to everyone in its scope).
@@ -106,10 +134,10 @@ actor_match(w, "agent:*") :- norm(_, _, w, _, _, _).
 // so that the same pair is reported once regardless of the route.
 .decl conflict_raw(a:symbol, b:symbol)
 conflict_raw(a, b) :-
-  norm(a, m1, w1, act, t, s1), norm(b, m2, w2, act, t, s2),
-  actor_match(w1, w2), opposite(m1, m2), overlaps(s1, s2), !resolved(a, b).
+  applies(a, m1, w1, t, s1), applies(b, m2, w2, t, s2),
+  actor_match(w1, w2), opposite(m1, m2), a != b, overlaps(s1, s2), !resolved(a, b).
 conflict_raw(a, b) :-
-  implied(a, "O", w1, t, s1), norm(b, "F", w2, _, t, s2),
+  applies(a, d, w1, t, s1), defeated(d, m), applies(b, m, w2, t, s2),
   actor_match(w1, w2), a != b, overlaps(s1, s2), !resolved(a, b).
 
 .decl conflict(a:symbol, b:symbol)

@@ -1,0 +1,3 @@
+memory:user#do-ghost	DO	agent:*	cc:invoke	tool:Ghost	scope:memory:user
+memory:user#df-todo	DF	agent:*	cc:invoke	tool:TodoWrite	scope:memory:user
+memory:user#do-actor	DO	agent:nobody	cc:invoke	tool:Bash	scope:memory:user

@@ -23,7 +23,7 @@
 
   <!-- Local names declared in cc.xsd (space-delimited for contains() lookups). -->
   <xsl:variable name="vocabulary"
-    select="' skill agent command memory frontMatter prompt name description model skills tools disallowedTools item field delegate useSkill useTool seeAlso obligation prohibition permission override literal '"/>
+    select="' skill agent command memory frontMatter prompt name description model skills tools disallowedTools item field delegate useSkill useTool seeAlso obligation prohibition permission defeater override literal '"/>
 
   <xsl:template match="/">
     <xsl:variable name="root" select="*"/>
@@ -64,7 +64,7 @@
     <xsl:value-of select="concat('defined', $tab, 'scope', $tab, $defaultScope, $tab, $file, $nl)"/>
 
     <!-- Every norm element is a defined norm, with or without @invoke (override may point at it). -->
-    <xsl:for-each select="//cc:obligation | //cc:prohibition | //cc:permission">
+    <xsl:for-each select="//cc:obligation | //cc:prohibition | //cc:permission | //cc:defeater">
       <xsl:value-of select="concat('defined', $tab, 'norm', $tab, $rootKey, '#', @key, $tab, $file, $nl)"/>
       <xsl:if test="@scope">
         <xsl:value-of select="concat('ref', $tab, $rootKey, '#', @key, $tab, 'scope', $tab, @scope, $tab, $file, $nl)"/>
@@ -96,12 +96,15 @@
       <xsl:value-of select="concat('ref', $tab, $rootKey, $tab, 'tool', $tab, ., $tab, $file, $nl)"/>
     </xsl:for-each>
 
-    <!-- ===== norm (only norms with @invoke) ===== -->
-    <xsl:for-each select="//cc:obligation[@invoke] | //cc:prohibition[@invoke] | //cc:permission[@invoke]">
+    <!-- ===== norm (only norms with @invoke; a defeater always has one) ===== -->
+    <xsl:for-each select="//cc:obligation[@invoke] | //cc:prohibition[@invoke] | //cc:permission[@invoke] | //cc:defeater">
       <xsl:variable name="modality">
         <xsl:choose>
           <xsl:when test="local-name() = 'obligation'">O</xsl:when>
           <xsl:when test="local-name() = 'prohibition'">F</xsl:when>
+          <!-- A defeater blocks the obligation (DO) or the prohibition (DF) of its target. -->
+          <xsl:when test="@defeats = 'obligation'">DO</xsl:when>
+          <xsl:when test="@defeats = 'prohibition'">DF</xsl:when>
           <xsl:otherwise>P</xsl:otherwise>
         </xsl:choose>
       </xsl:variable>

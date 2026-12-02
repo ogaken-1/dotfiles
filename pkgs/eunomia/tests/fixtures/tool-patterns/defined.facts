@@ -1,0 +1,9 @@
+tool	tool:Bash	profile
+tool	tool:Shell	profile
+tool	tool:Write	profile
+tool	tool:Edit	profile
+tool	tool:Read	profile
+tool	tool:Find	profile
+tool	tool:WebFetch	profile
+tool	tool:Agent	profile
+agent	agent:main	profile

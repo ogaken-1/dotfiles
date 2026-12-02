@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<cc:memory xmlns:cc="urn:eunomia:claude-code:v1"><cc:prompt><rule><cc:defeater key="no-duty-commit" defeats="obligation" invoke="tool:Bash">commit</cc:defeater>と<cc:defeater key="may-edit" defeats="prohibition" actor="agent:main" scope="scope:session" invoke="tool:Edit">編集は<cc:useTool ref="tool:Read"/>の後なら禁止しない</cc:defeater></rule><cc:override over="memory:user#no-duty-commit" under="skill:x#commit"/></cc:prompt></cc:memory>

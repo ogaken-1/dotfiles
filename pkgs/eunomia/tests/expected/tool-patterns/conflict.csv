@@ -1,0 +1,5 @@
+memory:user#no-bash	skill:s#commit
+memory:user#write-ok	skill:s#no-write
+memory:user#edit-optional	skill:s#edit-x
+memory:user#fetch-ok	skill:s#no-fetch-x
+memory:user#no-agent-x	skill:s#agent-x

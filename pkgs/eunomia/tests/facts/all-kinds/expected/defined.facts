@@ -13,3 +13,6 @@ scope	scope:skill:full	skills/full.xml
 scope	scope:agent:helper	agents/helper.xml
 scope	scope:command:cmd	commands/cmd.xml
 scope	scope:memory:project	memory/project.xml
+norm	skill:full#d1	skills/full.xml
+norm	skill:full#d2	skills/full.xml
+norm	skill:full#f2	skills/full.xml

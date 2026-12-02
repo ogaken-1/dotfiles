@@ -43,6 +43,14 @@
     </xs:restriction>
   </xs:simpleType>
 
+  <!-- A norm target: any reference, or one command of a tool in the format of permission rules,
+       tool:<Tool>(<pattern>). -->
+  <xs:simpleType name="InvokeRef">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="(skill|agent):([A-Za-z0-9_.\-]+:)?[A-Za-z0-9_.\-]+|command:[A-Za-z0-9_.\-]+|tool:[A-Za-z0-9_.\-]+(\(.+\))?"/>
+    </xs:restriction>
+  </xs:simpleType>
+
   <xs:simpleType name="ScopeRef">
     <xs:restriction base="xs:string">
       <xs:pattern value="scope:[A-Za-z0-9_.:/\-]+"/>
@@ -129,23 +137,49 @@
 
   <!-- ===== Norm elements (mixed text, may embed reference elements) ===== -->
 
-  <xs:complexType name="Norm" mixed="true">
-    <xs:choice minOccurs="0" maxOccurs="unbounded">
+  <xs:group name="NormContent">
+    <xs:choice>
       <xs:element ref="cc:literal"/>
       <xs:element ref="cc:delegate"/>
       <xs:element ref="cc:useSkill"/>
       <xs:element ref="cc:useTool"/>
       <xs:element ref="cc:seeAlso"/>
     </xs:choice>
+  </xs:group>
+
+  <xs:complexType name="Norm" mixed="true">
+    <xs:group ref="cc:NormContent" minOccurs="0" maxOccurs="unbounded"/>
     <xs:attribute name="key" type="cc:NormKey" use="required"/>
     <xs:attribute name="actor" type="cc:AgentRef"/>
-    <xs:attribute name="invoke" type="cc:AnyRef"/>
+    <xs:attribute name="invoke" type="cc:InvokeRef"/>
     <xs:attribute name="scope" type="cc:ScopeRef"/>
   </xs:complexType>
 
   <xs:element name="obligation" type="cc:Norm"/>
   <xs:element name="prohibition" type="cc:Norm"/>
   <xs:element name="permission" type="cc:Norm"/>
+
+  <!-- A defeater only blocks a conclusion (defeasible logic): "invoking the target is not an
+       obligation / not a prohibition". It names the blocked conclusion, not the norm that would
+       derive it, so it can answer norms eunomia cannot see (the built-in system prompt, plugins).
+       Without a target it would block nothing, so invoke is required. -->
+  <xs:simpleType name="Defeats">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="obligation"/>
+      <xs:enumeration value="prohibition"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:element name="defeater">
+    <xs:complexType mixed="true">
+      <xs:group ref="cc:NormContent" minOccurs="0" maxOccurs="unbounded"/>
+      <xs:attribute name="key" type="cc:NormKey" use="required"/>
+      <xs:attribute name="actor" type="cc:AgentRef"/>
+      <xs:attribute name="invoke" type="cc:InvokeRef" use="required"/>
+      <xs:attribute name="scope" type="cc:ScopeRef"/>
+      <xs:attribute name="defeats" type="cc:Defeats" use="required"/>
+    </xs:complexType>
+  </xs:element>
 
   <xs:element name="override">
     <xs:complexType>
@@ -167,6 +201,7 @@
       <xs:element ref="cc:obligation"/>
       <xs:element ref="cc:prohibition"/>
       <xs:element ref="cc:permission"/>
+      <xs:element ref="cc:defeater"/>
       <xs:element ref="cc:override"/>
     </xs:choice>
   </xs:complexType>
@@ -247,25 +282,25 @@
   <!-- Norm keys are unique within a file. -->
   <xs:element name="skill" type="cc:SkillType">
     <xs:unique name="skillNormKey">
-      <xs:selector xpath=".//cc:obligation | .//cc:prohibition | .//cc:permission"/>
+      <xs:selector xpath=".//cc:obligation | .//cc:prohibition | .//cc:permission | .//cc:defeater"/>
       <xs:field xpath="@key"/>
     </xs:unique>
   </xs:element>
   <xs:element name="agent" type="cc:AgentType">
     <xs:unique name="agentNormKey">
-      <xs:selector xpath=".//cc:obligation | .//cc:prohibition | .//cc:permission"/>
+      <xs:selector xpath=".//cc:obligation | .//cc:prohibition | .//cc:permission | .//cc:defeater"/>
       <xs:field xpath="@key"/>
     </xs:unique>
   </xs:element>
   <xs:element name="command" type="cc:CommandType">
     <xs:unique name="commandNormKey">
-      <xs:selector xpath=".//cc:obligation | .//cc:prohibition | .//cc:permission"/>
+      <xs:selector xpath=".//cc:obligation | .//cc:prohibition | .//cc:permission | .//cc:defeater"/>
       <xs:field xpath="@key"/>
     </xs:unique>
   </xs:element>
   <xs:element name="memory" type="cc:MemoryType">
     <xs:unique name="memoryNormKey">
-      <xs:selector xpath=".//cc:obligation | .//cc:prohibition | .//cc:permission"/>
+      <xs:selector xpath=".//cc:obligation | .//cc:prohibition | .//cc:permission | .//cc:defeater"/>
       <xs:field xpath="@key"/>
     </xs:unique>
   </xs:element>

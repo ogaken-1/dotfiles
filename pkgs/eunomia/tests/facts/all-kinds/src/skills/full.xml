@@ -22,6 +22,9 @@
       </phase>
     </workflow>
     <cc:permission key="p1" invoke="skill:other">May use the other skill.</cc:permission>
+    <cc:defeater key="d1" defeats="prohibition" actor="agent:helper" invoke="tool:Write">Writing is not forbidden.</cc:defeater>
+    <cc:defeater key="d2" defeats="obligation" invoke="tool:ExitPlanMode">Handing off is optional.</cc:defeater>
+    <cc:prohibition key="f2" invoke="tool:Bash(git push *)">Never push.</cc:prohibition>
     <cc:obligation key="no-invoke">Has no invoke, so no norm fact.</cc:obligation>
     <cc:override over="skill:full#o1" under="memory:project#m1"/>
   </cc:prompt>

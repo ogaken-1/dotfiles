@@ -123,7 +123,7 @@ src/<kinddir>/<name>.xml ─ パス規約 + xmllint --schema cc.xsd + check-orig
 | `cc:frontMatter` | skill / agent / command に必須。memory には置けない。子要素は `name`（省略可。ファイル名から導く）`description` `model` `memory` `skills` `tools` `disallowedTools` `field`（この順序で固定。`field` は `name` 属性つきで複数可） |
 | `cc:prompt` | プロンプト本文。名前空間を持たない任意の要素・テキストを置ける（`<workflow>` `<rules>` など自由）。`cc:phase` や `cc:step` のような cc 要素はない |
 | 参照要素 | `cc:useSkill ref="skill:x"`、`cc:useTool ref="tool:x"`、`cc:delegate agent="agent:x" [role="…"]`、`cc:seeAlso ref="<kind>:x"` |
-| 規範要素 | `cc:obligation` / `cc:prohibition` / `cc:permission`（§規範モデル） |
+| 規範要素 | `cc:obligation` / `cc:prohibition` / `cc:permission` / `cc:defeater`（§規範モデル） |
 | `cc:override` | `over` と `under`（どちらも `<entity key>#<norm key>`） |
 | `cc:literal` | 中身をそのまま出力し、未注釈の参照の検査から除外する（§未注釈の参照）。中身はテキストと名前空間なしの要素だけで、cc 要素は置けない。`cc:prompt` と規範要素の中に置ける |
 
@@ -138,11 +138,11 @@ src/<kinddir>/<name>.xml ─ パス規約 + xmllint --schema cc.xsd + check-orig
 | 属性 | 内容 |
 |---|---|
 | `key` | 必須。ファイル内で一意（`xs:unique`）。書式は小文字英数字とハイフン。グローバルキーは `<entity key>#<norm key>` |
-| `invoke` | 対象（`<kind>:<name>`）。省略した規範は検査対象外で、プロンプトの文言になるだけ |
+| `invoke` | 対象（`<kind>:<name>`）。tool に限り、permissions のルールと同じ書式でコマンド単位の対象 `tool:<Tool>(<pattern>)`（`tool:Bash(git push *)`）も書ける（§コマンド単位の対象）。省略した規範は検査対象外で、プロンプトの文言になるだけ |
 | `actor` | 主体（`agent:<n>`）。省略時は agent エンティティでは自身（`agent:<n>`）、それ以外は `agent:*`（その scope にいる全員） |
 | `scope` | 適用範囲（`scope:…`）。省略時はエンティティの既定: skill `scope:skill:<n>`、command `scope:command:<n>`、agent `scope:agent:<n>`、memory `scope:memory:<level>`。明示した scope は既知の scope でなければ `broken_ref`（書き間違いの検出） |
 
-modality は要素名で決まる（obligation = O、prohibition = F、permission = P）。
+modality は要素名で決まる（obligation = O、prohibition = F、permission = P。defeater は §Defeater）。
 
 ```xml
 <cc:prohibition key="no-enter-plan-mode" actor="agent:main" invoke="tool:EnterPlanMode">EnterPlanModeは使用禁止</cc:prohibition>
@@ -154,15 +154,40 @@ modality は要素名で決まる（obligation = O、prohibition = F、permissio
 - **既知の scope**: エンティティの既定 scope（to-facts.xsl が `defined("scope", …)` を出す）と、`scope_parent` に現れる scope（checks.dl が定義）。規範の明示的な `scope` と `cc:override` の `over` / `under`（規範キー）は ref として出るので、存在しないものは `broken_ref`（種別 `scope` / `norm`）になる。
 - **override**: 明示したものだけ有効。推移閉包は取らない。`priority` のような暗黙の優先順位は持たない。
 - **actor の一致**: 2 つの actor が等しい、またはどちらかが `agent:*`。省略した actor（`agent:*`）の規範は、その scope にいるすべての actor（サブエージェントを含む）に適用される。
-- **conflict**: actor が一致し、同じ target について、scope が重なる 2 つの規範が O と F、または P と F の組で、override で解決されていないもの。義務は前提行為（プロファイルの `requires`）も義務として含意するため、「A の義務」と「A の前提 B の禁止」も衝突する。
-- 動作例（`tests/e2e`）: memory の `EnterPlanMode` 禁止と、skill の `ExitPlanMode` 義務は、`requires ExitPlanMode → EnterPlanMode` により衝突する。
+- **conflict**: actor が一致し、同じ target（§コマンド単位の対象の包含で及ぶものを含む）について、scope が重なる 2 つの規範が O と F、P と F、DO と O、DF と F のいずれかの組で、override で解決されていないもの。義務は前提行為（プロファイルの `requires`）も義務として含意するため、「A の義務」と「A の前提 B の禁止」も、「A の義務」と「B の義務の阻止（DO）」も衝突する。
+- 動作例（`tests/e2e`）: memory の `EnterPlanMode` 禁止と、skill の `ExitPlanMode` 義務は、`requires ExitPlanMode → EnterPlanMode` により衝突する。memory の「`ExitPlanMode` は義務ではない」という defeater も、同じ義務と衝突する。
+
+### コマンド単位の対象
+
+`invoke="tool:Bash(git push *)"` のように、ツールの 1 つのコマンドを対象にできる。書式は permissions のルール（`Bash(git status *)`）と同じで、括弧の中は任意の文字列（空は不可）。tool 以外の kind には書けない（XSD で拒否する）。`cc:useTool` などの参照には書けない。
+
+- 存在の検査は tool の部分（最初の `(` の前、`tool:Bash`）で行う。`broken_ref` / `removed_ref` には書いたままの対象（`tool:Bash(git push *)`）が出る。MCP のツールも同じく、tool の部分がサーバの接頭辞で始まれば定義済み。
+- 包含: `tool:X` と `tool:X(p)` の関係は modality で向きが決まる。
+  - 禁止・許可・defeater は `tool:X` から `tool:X(p)` へ及ぶ（Bash の禁止は `git push` の禁止でもある）。
+  - 義務は `tool:X(p)` から `tool:X` へ及ぶ（`git push` の義務は Bash を使う義務を含む。`requires` と同じく含意として扱う）。Bash を使う義務は特定のコマンドの義務ではないので、逆向きには及ばない。
+  - そのため `tool:Bash` の禁止と `tool:Bash(git push *)` の義務は衝突し、`tool:Bash` の義務と `tool:Bash(git push *)` の禁止は衝突しない。`tool:Bash` の許可と `tool:Bash(git push *)` の禁止は、P と F の組として衝突する（一般の許可と個別の禁止の優先は override で明示する）。
+- パターンどうしの重なりは文字列の完全一致だけで判定する（§既知の制約）。
+
+### Defeater
+
+`cc:defeater` は、ある行為が義務にならない（`defeats="obligation"`）、または禁止にならない（`defeats="prohibition"`）ことだけを述べる規範要素。defeasible logic の defeater に当たり、相手の結論を阻止するだけで、自分では何も導かない（「義務ではない」から禁止も許可も出てこない）。
+
+```xml
+<cc:defeater key="no-duty-push" defeats="obligation" invoke="tool:Bash(git push *)">push</cc:defeater>
+```
+
+- 属性 `key` / `actor` / `scope` / `invoke` の意味と既定値は他の規範要素と同じ。`invoke` は必須（対象の無い defeater は何も阻止しない）。`defeats` も必須。`key` はほかの規範要素とあわせてファイル内で一意で、`cc:override` の `over` / `under` に書ける。
+- 用途は、eunomia から見えない規範への意図を書き残すこと。Claude Code の組み込みシステムプロンプト、claude.ai 側のプロンプト、プラグイン（pstack など）の規範は原本に無い。`cc:override` は相手の規範キーが要るので、それらを名指しできない。defeater は相手の規範ではなく結論（target の義務・禁止）を標的にするので、相手を列挙しなくてよい。
+- 検査できるのは原本内部の矛盾だけ。外部の規範を本当に打ち消せたかは、見えないので検査しない。原本の中で同じ結論を導く規範（`defeats="obligation"` なら義務と、`requires` で含意される義務。`defeats="prohibition"` なら禁止）があれば、衝突として報告する。ほかの衝突と同じく `cc:override` で解決できる（`over` を defeater にすれば阻止が勝つ）。
+- defeater どうし、defeater と permission は衝突しない。DO（義務の阻止）は禁止と、DF（禁止の阻止）は義務と衝突しない。
+- 事実では `norm` のモダリティを `DO`（義務を阻止）/ `DF`（禁止を阻止）として出す。target / actor / scope の `broken_ref` と `removed_ref` は他の規範と同じく効く。
 
 ## プロンプト生成
 
 `to-prompt.xsl`（本文）と `to-frontmatter.xsl`（front-matter）の規則:
 
 - `cc:prompt` の配下を出力する。名前空間なしの要素・属性・テキスト・コメントはそのまま。
-- 規範要素（`cc:obligation` / `cc:prohibition` / `cc:permission`）は中身だけが出力され、要素自体は消える。既存のタグの内側に埋め込めば、移行前のプロンプトとバイト単位で同じになる（`<rule><cc:obligation …>本文</cc:obligation></rule>`）。`tests/prompts` の ask.xml は現行の ask の本文と一致することを確認した原本。
+- 規範要素（`cc:obligation` / `cc:prohibition` / `cc:permission` / `cc:defeater`）は中身だけが出力され、要素自体は消える。既存のタグの内側に埋め込めば、移行前のプロンプトとバイト単位で同じになる（`<rule><cc:obligation …>本文</cc:obligation></rule>`）。`tests/prompts` の ask.xml は現行の ask の本文と一致することを確認した原本。
 - 参照要素は kind 接頭辞を除いた名前がテキストとして出る（`ref="skill:serena-usage"` → `serena-usage`、`agent="agent:explore"` → `explore`）。`cc:override` は何も出力しない。`cc:literal` は中身だけが出る。
 - front-matter は YAML。キー順は `name` `description`、残りは原本の順、最後に `extraFrontMatter`。`to-frontmatter.xsl` は原本由来のキーだけを出し、`---` の区切りと `extraFrontMatter` の連結は `lib/prompts.nix` のシェルが行う（`xsltproc --stringparam` は `'` と `"` を両方含む文字列を受け取れないため）。スカラーは `"` で囲み、`"` `\` と改行・タブ・復帰（`\n` `\t` `\r`）をエスケープする。`skills` / `tools` / `disallowedTools` はフロー形式（`["a", "b"]`）、`field` は `name` 属性をキーにした 1 行になる。
 - hooks のようにストアパスを含む値は原本に書かず、`mkClaudeConfig` の `extraFrontMatter."<root key>"` で渡す（Nix の attrset を YAML にする。真偽値と数値は引用符なし、`null` は `null`、空の attrset / リストは `{}` / `[]`。モジュールには対応する option がない）。原本由来のキーと `extraFrontMatter` のキーが重なるとビルドが失敗する（`<root key>: key '<key>' is defined by both the origin and extraFrontMatter`）。
@@ -181,7 +206,7 @@ defined(Kind, Name, File)         # 原本のルート / プロファイル / mc
 ref(Src, Kind, Name, File)        # 参照要素、front-matter の skills/tools/disallowedTools、permissionsAllow（ツール部分と、Skill(x) / Agent(x) の引数）、hooks の matcher
                                   # 加えて Kind="norm"（cc:override の over/under。Src はルートの key）と Kind="scope"（規範の明示的な @scope。Src は規範のグローバルキー）
 scope_parent(Child, Parent)
-norm(Key, Modality, Actor, Action, Target, Scope)    # invoke のある規範のみ。Action は常に cc:invoke。Actor の省略は "agent:*"
+norm(Key, Modality, Actor, Action, Target, Scope)    # invoke のある規範のみ。Action は常に cc:invoke。Actor の省略は "agent:*"。Modality は O / F / P / DO / DF
 override(Over, Under)
 requires(Act, Pre)                # プロファイル
 removed(Name, Successor)          # プロファイル。後継なしは "-"
@@ -347,7 +372,7 @@ home-manager の `programs.claude-code.memory.source` は廃止され `context` 
 
 | check | 内容 |
 |---|---|
-| `eunomia-rules` | `tests/fixtures/<case>/*.facts` を `checks.dl` で評価し、`tests/expected/<case>/*.csv` と比較（衝突・override 解決・削除済み・エージェント継承・未注釈の参照・MCP サーバの接頭辞など）。空になる facts / csv は置かなくてよい |
+| `eunomia-rules` | `tests/fixtures/<case>/*.facts` を `checks.dl` で評価し、`tests/expected/<case>/*.csv` と比較（衝突・override 解決・defeater・コマンド単位の対象・削除済み・エージェント継承・未注釈の参照・MCP サーバの接頭辞など）。空になる facts / csv は置かなくてよい |
 | `eunomia-schema` | `tests/schema/valid/*.xml` は valid、`invalid/*.xml` は invalid |
 | `eunomia-facts` | `tests/facts/<case>` の原本から抽出した事実を期待値と比較（`unannotated` はツール名、`unannotated-names` はスキル・エージェント・コマンド名の未注釈の参照の検出・非検出の網羅。`plugin-names` はプラグイン接頭辞つきの名前。`profile/` があれば手書きのプロファイル事実として渡す） |
 | `eunomia-factsErrors` | XSD は通るが to-facts.xsl が拒否すべき原本（`xsl-*.xml`。kind / name は `--stringparam` で渡す）と、XSD が拒否すべき原本（`schema-*.xml`） |
@@ -380,6 +405,7 @@ home-manager の `programs.claude-code.memory.source` は廃止され `context` 
 - `scope:skill:<n>/phase:<id>` のような細かい scope は、to-facts.xsl が `defined` も `scope_parent` も生成しないため、規範の `scope` に書くと `broken_ref`（種別 `scope`）になる（手書きのファクトか、将来の導出が必要）。
 - skill の scope は `scope:session` の下に置いている。サブエージェントがスキルを読み込んだときの適用範囲は表していない。
 - override の推移閉包は取らない。衝突ごとに明示が必要。
+- **コマンド単位の対象のパターンは解釈しない**: `tool:Bash(git push *)` と `tool:Bash(git push origin *)` のように意味の上で重なるパターンも、文字列が違えば別の対象として扱い、衝突を検出しない。包含は `tool:X` と `tool:X(p)` の間だけ。パターンの照合は Claude Code の permissions の実装に依存し、検査に持ち込むと版ごとの照合規則を再実装することになるため。
 - **スキル・エージェント・コマンド名の検出は小文字の名前だけ**: `<name>スキル` などの日本語と `<name> skill` などの英語のパターンは、name が `[a-z][a-z0-9_.-]*`（小文字の英字で始まり、大文字を含まない。慣例の kebab-case）のものだけを検出する。`CLIコマンド` `Gitコマンド` `2エージェント` のような語の誤検出を避けるためで、`lintコマンド` は検出される。大文字を含む名前（組み込みエージェントの `Explore` `Plan` など）はこれらのパターンでは検出されず、印を付けるかどうかは書き手に任される（`/<name>` のパターンは定義済みの名前だけを見るので影響を受けない）。
 - **XSD の限界**: `cc:prompt` の中は `xs:any`（`##local`、lax）なので、深い位置にある未宣言の cc 要素は XSD では検出できず、to-facts.xsl が検出して失敗する。パスとの食い違い（ルート要素、`key`、`cc:name`、`level`）は XSD では書けないので、`check-origin.xsl` が検査する（`validateOrigins` が呼ぶ）。ファイル内の override の keyref は実現していない（書式の検査のみ。解決は Soufflé 側にもない）。
 - **MCP のツール名は検査しない**: MCP サーバのツール名は実行時の `tools/list` でしか分からないので、`mcp__` の名前はサーバの接頭辞が宣言されているかだけを見る。宣言されたサーバの存在しないツール名（`mcp__plugin_hm_serena__typo`）は検出しない。
@@ -403,6 +429,13 @@ home-manager の `programs.claude-code.memory.source` は廃止され `context` 
 | `invoke` | `ruleml:Atom`（`Rel iri="cc:invoke"`、`Ind iri="<target>"`） |
 | scope | `ruleml:if` の `cc:inScope` Atom |
 | `cc:override` | `lrml:OverrideStatement` + `lrml:Override` |
+| `cc:defeater` | `lrml:PrescriptiveStatement` + `ruleml:Rule`（strength を `<lrml:hasStrength><lrml:Defeater/></lrml:hasStrength>`、または属性 `strength="defeater"`）。結論（head）に置く deontic 要素は未確認（下記） |
+
+`cc:defeater` の行の根拠（OASIS LegalRuleML Core Specification Version 1.0、OASIS Standard 2021-08-30、<https://docs.oasis-open.org/legalruleml/legalruleml-core-spec/v1.0/os/legalruleml-core-spec-v1.0-os.html>）:
+
+- defeater は規則の種類ではなく、規則の strength の値の 1 つ。§3.4 の用語集の定義は「Defeater: an indication that, in the absence of information to the contrary and where the antecedent of a Legal Rule holds, the opposite of the conclusion of the Legal Rule does not hold.」。§4.2.1（非規範的）は「defeaters are rules that cannot establish that the head holds. Instead they can be used to specify that the opposite conclusion does not hold.」。
+- 書き方は §3.6 の `lrml:hasStrength` の中の `lrml:Defeater`（§4.2.1 の例 3 は `<lrml:hasStrength><lrml:Defeater key="str4"/></lrml:hasStrength>`）、または §3.7 の属性 `@strength`。compact の XSD（`xsd-schema/compact/lrml-compact.xsd`）では `@strength` の型は `StrictStrength` / `defeasible` / `defeater` の列挙。
+- 未確認: LegalRuleML の defeater は「head の反対が成り立たない」と書く。eunomia の DO（義務が成り立たない）を表すには、反対が `lrml:Obligation` になる head が要る。Prescriptive な規則（head は `lrml:SuborderList`）に Defeater の strength を付けたときの意味と、deontic な head の「反対」が何かは、読んだ範囲の仕様に書かれていない。defeater の IRI（語彙）も仕様には定義が無い（例は仮の IRI）。
 
 **独自語彙を原本にする理由（実験の結果）**: OASIS の公式 XSD（`legalruleml-core-spec/v1.0/os/xsd-schema/{compact,normal}/`）を libxml2 2.15.4 の `xmllint --nonet --schema` で検証した。
 

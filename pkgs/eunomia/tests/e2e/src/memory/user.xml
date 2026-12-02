@@ -4,5 +4,8 @@
     <planning>
       <cc:prohibition key="no-enter-plan-mode" actor="agent:main" invoke="tool:EnterPlanMode">EnterPlanMode is prohibited.</cc:prohibition>
     </planning>
+    <handoff>
+      <cc:defeater key="handoff-optional" defeats="obligation" actor="agent:main" invoke="tool:ExitPlanMode">Handing off is not required.</cc:defeater>
+    </handoff>
   </cc:prompt>
 </cc:memory>

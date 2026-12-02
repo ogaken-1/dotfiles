@@ -1,0 +1,18 @@
+memory:user#no-bash	F	agent:*	cc:invoke	tool:Bash	scope:memory:user
+skill:s#commit	O	agent:main	cc:invoke	tool:Bash(git commit *)	scope:skill:s
+memory:user#no-push	F	agent:*	cc:invoke	tool:Shell(git push *)	scope:memory:user
+skill:s#use-shell	O	agent:main	cc:invoke	tool:Shell	scope:skill:s
+memory:user#write-ok	DF	agent:*	cc:invoke	tool:Write(notes/*)	scope:memory:user
+skill:s#no-write	F	agent:main	cc:invoke	tool:Write	scope:skill:s
+memory:user#edit-optional	DO	agent:*	cc:invoke	tool:Edit	scope:memory:user
+skill:s#edit-x	O	agent:main	cc:invoke	tool:Edit(x)	scope:skill:s
+memory:user#read-a-optional	DO	agent:*	cc:invoke	tool:Read(a)	scope:memory:user
+skill:s#read	O	agent:main	cc:invoke	tool:Read	scope:skill:s
+memory:user#no-find-a	F	agent:*	cc:invoke	tool:Find(a *)	scope:memory:user
+skill:s#find-b	O	agent:main	cc:invoke	tool:Find(b *)	scope:skill:s
+memory:user#fetch-ok	P	agent:*	cc:invoke	tool:WebFetch	scope:memory:user
+skill:s#no-fetch-x	F	agent:main	cc:invoke	tool:WebFetch(domain:x)	scope:skill:s
+memory:user#no-agent-x	F	agent:*	cc:invoke	tool:Agent(x)	scope:memory:user
+skill:s#agent-x	O	agent:main	cc:invoke	tool:Agent(x)	scope:skill:s
+skill:s#typo	O	agent:main	cc:invoke	tool:Bsh(git status *)	scope:skill:s
+skill:s#old	F	agent:main	cc:invoke	tool:TodoWrite(x)	scope:skill:s

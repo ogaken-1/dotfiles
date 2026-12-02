@@ -1,0 +1,10 @@
+tool	tool:A	profile
+tool	tool:B	profile
+tool	tool:C	profile
+tool	tool:D	profile
+tool	tool:E	profile
+tool	tool:Pre	profile
+tool	tool:Act	profile
+agent	agent:main	profile
+tool	tool:C2	profile
+tool	tool:D2	profile

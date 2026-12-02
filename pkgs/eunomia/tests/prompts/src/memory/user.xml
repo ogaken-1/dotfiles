@@ -3,6 +3,7 @@
   <cc:prompt>
     <instructions>
       <rule><cc:prohibition key="no-enter-plan-mode" actor="agent:main" invoke="tool:EnterPlanMode">EnterPlanModeは使用禁止</cc:prohibition></rule>
+      <rule><cc:defeater key="no-duty-commit" defeats="obligation" invoke="tool:Bash(git commit *)">commit</cc:defeater>・<cc:defeater key="no-duty-push" defeats="obligation" invoke="tool:Bash(git push *)">push</cc:defeater>のステップは skip する</rule>
     </instructions>
   </cc:prompt>
 </cc:memory>

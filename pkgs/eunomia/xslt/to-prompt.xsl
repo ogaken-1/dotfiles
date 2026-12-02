@@ -2,7 +2,7 @@
 <!--
   Render the prompt body of one origin file: the descendants of cc:prompt, without the cc vocabulary.
   - Elements without a namespace, their attributes, text and comments are copied as they are.
-  - cc:obligation / cc:prohibition / cc:permission: only their content is kept.
+  - cc:obligation / cc:prohibition / cc:permission / cc:defeater: only their content is kept.
   - cc:delegate / cc:useSkill / cc:useTool / cc:seeAlso: the referenced name (kind prefix removed).
   - cc:literal: only its content is kept.
   - cc:override: dropped.
@@ -31,7 +31,7 @@
     <xsl:copy/>
   </xsl:template>
 
-  <xsl:template match="cc:obligation | cc:prohibition | cc:permission">
+  <xsl:template match="cc:obligation | cc:prohibition | cc:permission | cc:defeater">
     <xsl:apply-templates select="node()"/>
   </xsl:template>
 

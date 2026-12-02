@@ -1,0 +1,2 @@
+agent	agent:main	profile
+tool	tool:Bash	profile

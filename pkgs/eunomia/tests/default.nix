@@ -196,7 +196,7 @@ let
             status=1
           fi
         done
-        if ! diff -u ${./e2e/expected-conflict.csv} out/conflict.csv; then
+        if ! diff -u <(sort ${./e2e/expected-conflict.csv}) <(sort out/conflict.csv); then
           echo "conflict.csv differs from expected" >&2
           status=1
         fi

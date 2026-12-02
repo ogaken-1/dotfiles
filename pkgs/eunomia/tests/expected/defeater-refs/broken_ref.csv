@@ -1,0 +1,2 @@
+memory:user#do-ghost	target	tool:Ghost	-
+memory:user#do-actor	actor	agent:nobody	-
