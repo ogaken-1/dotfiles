@@ -123,7 +123,10 @@
             )
             // (
               claudeCodeChecks |> pkgs.lib.mapAttrs' (name: drv: pkgs.lib.nameValuePair "claude-code-${name}" drv)
-            );
+            )
+            // {
+              herdr-ci-watch = import ./programs/herdr/tests { inherit pkgs; };
+            };
           devShells.default = pkgs.mkShellNoCC {
             packages = with pkgs; [
               ruby_3_4

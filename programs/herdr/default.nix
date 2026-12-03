@@ -126,6 +126,8 @@ let
   };
 in
 {
+  imports = [ ./ci-watch.nix ];
+
   programs.claude-code.statusLineSubscribers = [ (lib.getExe scripts.meter) ];
 
   programs.herdr = {
