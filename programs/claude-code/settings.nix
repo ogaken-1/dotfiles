@@ -117,6 +117,7 @@ in
             (denyCommand {
               pattern = "cat";
               message = "catコマンドは使用禁止です。ファイルの読み取りにはReadツール、書き込みにはWriteツールを使ってください。";
+              onlyAtStart = true;
             })
             (denyCommand {
               pattern = "sed[[:space:]]+(-[a-zA-Z]+[[:space:]]+)*-n[[:space:]]+[^;&|]*[0-9]+,[0-9]+p";
