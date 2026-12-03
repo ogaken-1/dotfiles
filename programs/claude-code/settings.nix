@@ -47,8 +47,10 @@ in
 {
   programs.claude-code.settings = {
     language = "japanese";
-    model = "sonnet";
+    model = "opus";
     advisorModel = "opus";
+    # Overrides the model of every subagent (including pstack:poteto-agent).
+    env.CLAUDE_CODE_SUBAGENT_MODEL = "sonnet";
     effortLevel = "high";
     autoUpdates = false;
     autoCompactEnabled = true;
