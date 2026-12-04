@@ -52,11 +52,11 @@
     },
     "fish-lophius": {
       "locked": {
-        "lastModified": 1779704756,
-        "narHash": "sha256-9l9qyH2EscZAE2mdh8kkj1glaVMvGYQa3UYUtLtAUvY=",
+        "lastModified": 1796354156,
+        "narHash": "sha256-gCGhQUEgbZz0GvbDnT4s/oR0f//wlfGgTPrmyC7B8Qo=",
         "owner": "ogaken-1",
         "repo": "lophius.fish",
-        "rev": "627c49c10ced73dce9f9ec37c2caea2ce6989b89",
+        "rev": "ff4bd7595ab0a1286b11ea38510c32fda0b1db36",
         "type": "github"
       },
       "original": {
